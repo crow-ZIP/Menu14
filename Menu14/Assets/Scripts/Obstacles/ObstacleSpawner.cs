@@ -42,6 +42,9 @@ public class ObstacleSpawner : MonoBehaviour
         {
             fixedEvent = Instantiate(nightEvent.fixedPrefab, Vector3.zero, Quaternion.identity, transform);
             spawned.Add(fixedEvent);
+            if (nightEvent.loopSound != null)
+                AudioManager.CreateLoop3D(nightEvent.loopSound, fixedEvent.transform, SoundPosition(fixedEvent, nightEvent.soundAt),
+                                          nightEvent.soundVolume, nightEvent.soundFullDistance, nightEvent.soundMaxDistance);
             Physics.SyncTransforms();
             spots.RemoveAll(OverlapsFixedEvent);
             if (fixedEvent.GetComponentInChildren<TrafficBlocker>() != null && traffic != null)
@@ -79,6 +82,22 @@ public class ObstacleSpawner : MonoBehaviour
         {
             LastSender = LastMessage = null;
         }
+    }
+
+    // Centro del hijo indicado (o de todo el evento), a la altura de la cabeza
+    static Vector3 SoundPosition(GameObject root, string childName)
+    {
+        Transform t = root.transform;
+        if (!string.IsNullOrEmpty(childName))
+            foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+                if (child.name == childName) { t = child; break; }
+
+        Renderer[] renderers = t.GetComponentsInChildren<Renderer>();
+        if (renderers.Length == 0) return t.position + Vector3.up * 1.7f;
+
+        Bounds b = renderers[0].bounds;
+        foreach (Renderer r in renderers) b.Encapsulate(r.bounds);
+        return new Vector3(b.center.x, b.min.y + 1.7f, b.center.z);
     }
 
     void OnDestroy()

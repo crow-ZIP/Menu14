@@ -139,6 +139,11 @@ MonoBehaviour:
       zones: 3
       count: 3
     extraTrafficDensity: 0.2
+    loopSound: {fileID: 8300000, guid: 9eaa81e106ef142469128f1a2894438b, type: 3}
+    soundAt: Plaza
+    soundVolume: 0.8
+    soundFullDistance: 14
+    soundMaxDistance: 75
   - name: Nochevieja
     night: 5
     sender: El Paisa

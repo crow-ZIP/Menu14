@@ -46,6 +46,17 @@ public class ObstacleConfig : ScriptableObject
         public ExtraObstacle[] extras;
         [Tooltip("Tráfico extra esa noche (misma escala que trafficDensity de NightConfig: con maxCars 50, 0,2 = 10 coches más)")]
         [Range(0f, 1f)] public float extraTrafficDensity;
+
+        [Header("Sonido del evento (en bucle, se oye más cuanto más cerca)")]
+        [Tooltip("Opcional: sonido que suena en bucle donde está el evento (gente gritando, música...)")]
+        public AudioClip loopSound;
+        [Tooltip("Hijo del prefab en cuyo centro suena (por ejemplo, Plaza). Vacío = centro de todo el evento")]
+        public string soundAt = "Plaza";
+        [Range(0f, 1f)] public float soundVolume = 0.8f;
+        [Tooltip("Metros hasta los que se oye a todo volumen")]
+        [Min(0f)] public float soundFullDistance = 14f;
+        [Tooltip("Metros a partir de los que ya no se oye")]
+        [Min(1f)] public float soundMaxDistance = 75f;
     }
 
     [Header("Cantidad")]
