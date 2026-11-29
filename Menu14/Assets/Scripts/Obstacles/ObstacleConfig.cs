@@ -44,7 +44,7 @@ public class ObstacleConfig : ScriptableObject
         public GameObject fixedPrefab;
         [Tooltip("Obstáculos que salen esa noche además de los normales")]
         public ExtraObstacle[] extras;
-        [Tooltip("Tráfico extra esa noche (misma escala que trafficDensity de NightConfig: 0,4 = 10 coches más)")]
+        [Tooltip("Tráfico extra esa noche (misma escala que trafficDensity de NightConfig: con maxCars 50, 0,2 = 10 coches más)")]
         [Range(0f, 1f)] public float extraTrafficDensity;
     }
 

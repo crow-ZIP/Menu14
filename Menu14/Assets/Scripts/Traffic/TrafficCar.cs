@@ -40,6 +40,10 @@ public class TrafficCar : MonoBehaviour
     public float laneChangeRate = 2.5f;
     [Tooltip("A esta distancia (m) del obstáculo empieza a cambiarse de carril si el contrario está libre")]
     public float passStartDistance = 8f;
+    [Tooltip("Segundos parado detrás de un obstáculo antes de conformarse con menos hueco para adelantarlo")]
+    public float impatientAfter = 6f;
+    [Tooltip("Metros libres que le bastan en el carril contrario cuando ya se ha impacientado")]
+    public float impatientPassClearance = 12f;
 
     public static readonly List<TrafficCar> All = new List<TrafficCar>();
 
@@ -67,6 +71,7 @@ public class TrafficCar : MonoBehaviour
     Vector3 lanePosition;
     float sideShift, sideTarget;
     LaneBlock passing;
+    float blockedTime;
 
     static readonly RaycastHit[] hits = new RaycastHit[16];
 
@@ -148,7 +153,7 @@ public class TrafficCar : MonoBehaviour
         }
         else if (!to.IsDeadEnd)
         {
-            float toLine = Vector3.Distance(pos, path[path.Count - 1]);
+            float toLine = Mathf.Max(0f, Vector3.Distance(pos, path[path.Count - 1]) - box.size.z * 0.5f);
             bool haveCrossroad = reserved == to || (toLine < ReserveDistance && ExitClear() && TryReserve(to));
             if (haveCrossroad)
             {
@@ -285,11 +290,14 @@ public class TrafficCar : MonoBehaviour
         }
 
         LaneBlock block = BlockAhead(pos, f, halfCar, out float distance);
-        if (block == null) return maxSpeed;
+        if (block == null) { blockedTime = 0f; return maxSpeed; }
+        if (speed < 0.3f) blockedTime += Time.fixedDeltaTime;
 
-        if (block.canPass && distance <= passStartDistance && OppositeLaneClear(pos, f, block, halfCar))
+        float clearance = blockedTime > impatientAfter ? impatientPassClearance : passClearance;
+        if (block.canPass && distance <= passStartDistance && OppositeLaneClear(pos, f, block, halfCar, clearance))
         {
             passing = block;
+            blockedTime = 0f;
             sideTarget = -2f * network.laneOffset;
             return passSpeed;
         }
@@ -305,12 +313,14 @@ public class TrafficCar : MonoBehaviour
         f.y = 0f;
         f.Normalize();
         Vector3 r = Vector3.Cross(Vector3.up, f);
+        // Hueco para salir entero del cruce: si no cabe, espera fuera y no bloquea el cruce a los demás
+        float room = box.size.z * 1.5f + safeGap + 1f;
         foreach (TrafficCar other in All)
         {
-            if (other == this || !other.isActiveAndEnabled || other.speed > 1f) continue;
+            if (other == this || !other.isActiveAndEnabled || other.speed > 4f) continue;
             Vector3 v = other.position - start;
             float along = Vector3.Dot(v, f);
-            if (Mathf.Abs(Vector3.Dot(v, r)) < 1.2f && along > -1f && along < 6f) return false;
+            if (Mathf.Abs(Vector3.Dot(v, r)) < 1.2f && along > -1f && along < room) return false;
         }
         return true;
     }
@@ -333,12 +343,12 @@ public class TrafficCar : MonoBehaviour
         return best;
     }
 
-    bool OppositeLaneClear(Vector3 pos, Vector3 f, LaneBlock block, float halfCar)
+    bool OppositeLaneClear(Vector3 pos, Vector3 f, LaneBlock block, float halfCar, float clearance)
     {
         Vector3 r = Vector3.Cross(Vector3.up, f);
         float blockAlong = Vector3.Dot(block.transform.position - pos, f);
         float behind = -halfCar - 3f;
-        float ahead = blockAlong + block.HalfLength + passClearance;
+        float ahead = blockAlong + block.HalfLength + clearance;
         float oppositeCenter = -2f * network.laneOffset;
 
         foreach (TrafficCar other in All)
@@ -394,9 +404,14 @@ public class TrafficCar : MonoBehaviour
         TrafficCar other = c.GetComponentInParent<TrafficCar>();
         if (other == null) return false;   // edificios, farolas, coches aparcados... no le importan
 
-        // Dentro de un cruce no hace caso a los que esperan en otra línea de stop: si no, se bloquearían mutuamente
-        if (inCrossroad && other.IsWaitingAtCrossroad && Vector3.Dot(other.transform.forward, transform.forward) < 0.7f)
-            return false;
+        // Con el cruce reservado solo le importan los coches de su calle de salida que van en su mismo sentido.
+        // Los demás esperan fuera del cruce; si les hiciera caso, se bloquearían mutuamente.
+        if ((inCrossroad || reserved == to) && next != null)
+        {
+            Vector3 exit = next.position - to.position;
+            exit.y = 0f;
+            return Vector3.Dot(other.transform.forward, exit.normalized) > 0.7f;
+        }
         return true;
     }
 
