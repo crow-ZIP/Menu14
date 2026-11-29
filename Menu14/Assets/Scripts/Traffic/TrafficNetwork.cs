@@ -245,15 +245,29 @@ public class TrafficNetwork : MonoBehaviour
         }
     }
 
+    public bool LaneClosed(Node from, Node to)
+    {
+        Vector3 a = LaneStart(from, to);
+        Vector3 b = LaneEnd(from, to);
+        int steps = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(a, b) / 2f));
+        for (int i = 0; i <= steps; i++)
+            if (LaneBlock.ClosedAt(Vector3.Lerp(a, b, i / (float)steps), 0.5f)) return true;
+        return false;
+    }
+
     // Un coche puede ir hacia 'n' si no es un callejón sin salida de dentro del mapa
     static bool Drivable(Node n) => !n.IsDeadEnd || n.isExit;
 
-    /// <summary>Siguiente cruce al azar: sin dar media vuelta y sin meterse en callejones sin salida.</summary>
+    /// <summary>Siguiente cruce al azar: sin dar media vuelta, sin meterse en callejones sin salida
+    /// y, si hay otra opción, sin meterse en una calle cortada (LaneBlock sin paso, como la manifestación).</summary>
     public Node RandomNext(Node from, Node via, bool stayInside = false)
     {
         var options = new List<Node>(4);
         foreach (Node n in via.links)
-            if (n != from && Drivable(n) && !(stayInside && n.IsDeadEnd)) options.Add(n);
+            if (n != from && Drivable(n) && !(stayInside && n.IsDeadEnd) && !LaneClosed(via, n)) options.Add(n);
+        if (options.Count == 0)
+            foreach (Node n in via.links)
+                if (n != from && Drivable(n) && !(stayInside && n.IsDeadEnd)) options.Add(n);
         if (options.Count == 0)
             foreach (Node n in via.links)
                 if (n != from && Drivable(n)) options.Add(n);

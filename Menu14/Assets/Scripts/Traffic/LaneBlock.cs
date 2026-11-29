@@ -28,6 +28,18 @@ public class LaneBlock : MonoBehaviour
         return false;
     }
 
+    public static bool ClosedAt(Vector3 point, float margin)
+    {
+        foreach (LaneBlock block in Active)
+        {
+            if (block.canPass) continue;
+            Vector3 local = block.transform.InverseTransformPoint(point);
+            if (Mathf.Abs(local.x) <= block.HalfLength + margin && Mathf.Abs(local.z) <= block.width * 0.5f + margin)
+                return true;
+        }
+        return false;
+    }
+
     void OnDrawGizmos()
     {
         Gizmos.color = new Color(1f, 0.4f, 0f);

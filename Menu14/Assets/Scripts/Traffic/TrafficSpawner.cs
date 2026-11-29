@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// Crea los coches de la ciudad. Lo llama CitySpawner al empezar la noche con el trafficDensity del NightConfig:
-///   coches = maxCars * trafficDensity   (Night1 = 0.3, Night2 = 0.6...)
+///   coches = maxCars * trafficDensity   (maxCars 50: Night1 = 0.24 → 12 coches ... Night5 = 0.7 → 35)
 /// En carModels puedes arrastrar directamente los .fbx del CarKit de Kenney: se les añade solo
 /// el Rigidbody, el BoxCollider y el TrafficCar. Si arrastras un prefab que ya tenga TrafficCar, se usa tal cual.
 /// </summary>
@@ -114,6 +114,7 @@ public class TrafficSpawner : MonoBehaviour
             Vector3 a = network.LaneStart(from, to);
             Vector3 b = network.LaneEnd(from, to);
             if (Vector3.Distance(a, b) < 2f) continue;   // tramos de cero metros entre dos cruces pegados
+            if (network.LaneClosed(from, to)) continue;
 
             Vector3 p = Vector3.Lerp(a, b, Random.Range(0.1f, 0.9f));
             if (!IsFree(p, car)) continue;

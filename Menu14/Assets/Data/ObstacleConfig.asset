@@ -138,7 +138,7 @@ MonoBehaviour:
       prefab: {fileID: 7526553662483168943, guid: 266565069e2eae344bc7d3b28a44f9e2, type: 3}
       zones: 3
       count: 3
-    extraTrafficDensity: 0.45
+    extraTrafficDensity: 0.2
   - name: Nochevieja
     night: 5
     sender: El Paisa
@@ -162,7 +162,7 @@ MonoBehaviour:
       prefab: {fileID: 7526553662483168943, guid: 266565069e2eae344bc7d3b28a44f9e2, type: 3}
       zones: 7
       count: 4
-    extraTrafficDensity: 0.2
+    extraTrafficDensity: 0.1
   motoPolicePrefab: {fileID: 6183394010615754750, guid: ebff3b4ac9559634ba273039ac66a0ec, type: 3}
   motoPoliceMinCenterDistance: 40
   motoPoliceKeepAway: 15

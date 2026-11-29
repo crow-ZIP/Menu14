@@ -19,5 +19,5 @@ MonoBehaviour:
   policeCount: 2
   motoPoliceCount: 2
   patrolCarCount: 0
-  trafficDensity: 0.6
+  trafficDensity: 0.36
   moneyGoal: 125
