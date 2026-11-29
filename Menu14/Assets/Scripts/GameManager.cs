@@ -63,6 +63,47 @@ public class GameManager : MonoBehaviour
     public int LastNightDelivered { get; private set; }
     public int LastNightLost { get; private set; }
 
+    // ---- Historial de la partida: una entrada por noche jugada, con el resultado de cada encargo ----
+    public enum OrderOutcome { Delivered, Police, Broken, Expired }
+
+    public class OrderResult
+    {
+        public string customerName;
+        public int reward;
+        public float integrity;
+        public OrderOutcome outcome;
+    }
+
+    public class NightResult
+    {
+        public int nightNumber;
+        public int earned;
+        public int interest;
+        public int surplus;
+        public int bail;
+        public int suspicionStart;
+        public int suspicionEnd;
+        public bool completed;
+        public readonly List<OrderResult> orders = new List<OrderResult>();
+
+        public int Collected
+        {
+            get
+            {
+                int sum = 0;
+                foreach (OrderResult o in orders)
+                    if (o.outcome == OrderOutcome.Delivered) sum += o.reward;
+                return sum;
+            }
+        }
+    }
+
+    private readonly List<NightResult> nightHistory = new List<NightResult>();
+    private NightResult currentNightResult;
+    public IReadOnlyList<NightResult> NightHistory => nightHistory;
+    public NightResult LastNightResult => nightHistory.Count > 0 ? nightHistory[nightHistory.Count - 1] : null;
+    public int NightCount => nights.Length;
+
     // ---- Pedido que lleva el jugador ahora mismo (null = ninguno) ----
     public DeliveryRequest ActiveOrder { get; private set; }
     public bool HasActiveOrder => ActiveOrder != null;
@@ -146,6 +187,8 @@ public class GameManager : MonoBehaviour
         TotalMoney = 0;
         IsGameOver = false;
         ClearLastResult();
+        nightHistory.Clear();
+        currentNightResult = null;
         ActiveOrder = null;
         AcceptedOrder = null;
         ClearNight();
@@ -188,6 +231,12 @@ public class GameManager : MonoBehaviour
 
         NightTimeLeft = CurrentNight.duration;
         NightRunning = true;
+        currentNightResult = new NightResult
+        {
+            nightNumber = CurrentNight.nightNumber,
+            interest = NightGoal,
+            suspicionStart = Suspicion,
+        };
         RefillOffers();
         OnOrdersChanged?.Invoke();
     }
@@ -254,6 +303,7 @@ public class GameManager : MonoBehaviour
         }
 
         int surplus = NightMoney - interest;
+        CloseNightResult(true);
 
         // Guardar el resumen antes de pasar a la noche siguiente
         LastNightNumber = CurrentNight.nightNumber;
@@ -295,6 +345,7 @@ public class GameManager : MonoBehaviour
     public void GameOver(string reason)
     {
         if (IsGameOver) return;
+        CloseNightResult(false);
         IsGameOver = true;
         LastResult = GameResult.Defeat;
         AudioManager.Play(Sfx.Defeat);
@@ -317,6 +368,29 @@ public class GameManager : MonoBehaviour
         BackToMenu();
     }
 
+    private void CloseNightResult(bool completed)
+    {
+        if (currentNightResult == null) return;
+        currentNightResult.earned = NightMoney;
+        currentNightResult.surplus = completed ? Mathf.Max(0, NightMoney - currentNightResult.interest) : 0;
+        currentNightResult.suspicionEnd = Suspicion;
+        currentNightResult.completed = completed;
+        nightHistory.Add(currentNightResult);
+        currentNightResult = null;
+    }
+
+    private void RecordOrder(DeliveryRequest order, OrderOutcome outcome, int reward)
+    {
+        if (currentNightResult == null || order == null) return;
+        currentNightResult.orders.Add(new OrderResult
+        {
+            customerName = order.customerName,
+            reward = reward,
+            integrity = OrderIntegrity,
+            outcome = outcome,
+        });
+    }
+
     // Si acabas montado en el patinete, nadie desbloquea el ratón al ir al menú.
     private void ReleaseCursor()
     {
@@ -335,6 +409,7 @@ public class GameManager : MonoBehaviour
     {
         if (!HasActiveOrder) return;
         int reward = Mathf.RoundToInt(ActiveOrder.reward * OrderIntegrity);
+        RecordOrder(ActiveOrder, OrderOutcome.Delivered, reward);
         SetActiveOrderStatus(OrderStatus.Delivered);
         ActiveOrder = null;
         AudioManager.Play(Sfx.Delivered);
@@ -365,6 +440,7 @@ public class GameManager : MonoBehaviour
     {
         if (!HasActiveOrder) return;
         DeliveryRequest lost = ActiveOrder;
+        RecordOrder(lost, OrderOutcome.Expired, 0);
         SetActiveOrderStatus(OrderStatus.Lost);
         ActiveOrder = null;
         AudioManager.Play(Sfx.OrderLost);
@@ -382,6 +458,7 @@ public class GameManager : MonoBehaviour
         if (OrderIntegrity > 0.001f) return;
 
         DeliveryRequest lost = ActiveOrder;
+        RecordOrder(lost, OrderOutcome.Broken, 0);
         SetActiveOrderStatus(OrderStatus.Lost);
         ActiveOrder = null;
         AudioManager.Play(Sfx.OrderLost);
@@ -483,6 +560,7 @@ public class GameManager : MonoBehaviour
         if (lostOrder)
         {
             DeliveryRequest lost = ActiveOrder;
+            RecordOrder(lost, OrderOutcome.Police, 0);
             SetActiveOrderStatus(OrderStatus.Lost);
             ActiveOrder = null;
             OnOrderLost?.Invoke(lost);
@@ -491,7 +569,9 @@ public class GameManager : MonoBehaviour
         AudioManager.Play(Sfx.Caught);
         if (bailCost > 0) Notifications.Show($"-{bailCost} € de fianza", NoticeKind.Bad);
         if (suspicionPenalty > 0) Notifications.Show($"+{suspicionPenalty} de sospecha", NoticeKind.Bad);
+        int moneyBefore = NightMoney;
         AddNightMoney(-bailCost);
+        if (currentNightResult != null) currentNightResult.bail += moneyBefore - NightMoney;
         Debug.Log($"¡Pillado por la policía! Fianza: -{bailCost} €. Sospecha = {Suspicion + suspicionPenalty}");
         AddSuspicion(suspicionPenalty);
         if (lostOrder && !IsGameOver) AfterOrderFinished();
