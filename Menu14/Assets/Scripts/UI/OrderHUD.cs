@@ -79,8 +79,6 @@ public class OrderHUD : MonoBehaviour
         GameManager gm = GameManager.Instance;
         if (lostFrame == Time.frameCount)
             ShowMessage($"{what}\n{message}");
-        else if (gm != null && gm.HasActiveOrder)
-            ShowMessage($"{what}\nEl encargo de {gm.ActiveOrder.customerName} queda al {IntegrityPercent(gm)} %");
         else
             ShowMessage(what);
     }
@@ -110,7 +108,6 @@ public class OrderHUD : MonoBehaviour
         else if (gm.HasActiveOrder)
         {
             text = $"Encargo de {gm.ActiveOrder.customerName} · {FormatTime()}";
-            if (gm.OrderIntegrity < 1f) text += $" · {IntegrityPercent(gm)} %";
         }
         else if (gm.HasAcceptedOrder)
         {
@@ -125,8 +122,6 @@ public class OrderHUD : MonoBehaviour
 
         SetText(text);
     }
-
-    private static int IntegrityPercent(GameManager gm) => Mathf.RoundToInt(gm.OrderIntegrity * 100f);
 
     private void SetText(string text)
     {

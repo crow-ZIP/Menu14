@@ -49,11 +49,12 @@ public class OrderGenerator
         float reward = (config.baseReward + config.rewardPerMeter * distance) * night.rewardMultiplier;
         float time = config.baseTime + config.secondsPerMeter * distance;
 
+        string customer = PickName(config.customerNames, busyNames);
         return new DeliveryRequest
         {
-            customerName = PickName(config.customerNames, busyNames),
+            customerName = customer,
             destinationId = point.destinationId,
-            destinationName = point.DisplayName,
+            destinationName = string.IsNullOrWhiteSpace(point.displayName) ? $"Entrega de {customer}" : point.displayName,
             distance = distance,
             reward = RoundTo(reward, config.rewardRounding),
             timeLimit = RoundTo(time, config.timeRounding),

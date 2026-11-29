@@ -285,6 +285,9 @@ public static class PhoneUIBuilder
     private static TMP_Text TileValue(RectTransform tile, string text)
     {
         TMP_Text value = NewText(NewRect("Valor", tile), text, 28f, PhoneTheme.Text, TextAlignmentOptions.TopLeft, true);
+        value.enableAutoSizing = true;
+        value.fontSizeMin = 14f;
+        value.fontSizeMax = 28f;
         TopStretch((RectTransform)value.transform, 38f, 42f, 16f, 8f);
         return value;
     }
