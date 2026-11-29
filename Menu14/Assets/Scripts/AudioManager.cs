@@ -23,10 +23,16 @@ public class AudioManager : MonoBehaviour
 {
     [Header("Volumen")]
     [Range(0f, 1f)] [SerializeField] private float masterVolume = 1f;
-    [Range(0f, 1f)] [SerializeField] private float musicVolume = 0.45f;
+    [Range(0f, 1f)] [SerializeField] private float menuMusicVolume = 0.45f;
+    [Tooltip("Más baja que la del menú para que no tape los efectos durante la partida")]
+    [Range(0f, 1f)] [SerializeField] private float gameMusicVolume = 0.18f;
     [Range(0f, 1f)] [SerializeField] private float ambienceVolume = 0.35f;
     [Range(0f, 1f)] [SerializeField] private float sfxVolume = 0.9f;
     [Range(0f, 1f)] [SerializeField] private float motorVolume = 0.5f;
+
+    [Header("Subida progresiva de la música (segundos)")]
+    [SerializeField] private float menuMusicFadeIn = 6f;
+    [SerializeField] private float gameMusicFadeIn = 10f;
 
     [Header("Música y ambiente (en bucle)")]
     [SerializeField] private AudioClip menuMusic;
@@ -66,7 +72,9 @@ public class AudioManager : MonoBehaviour
 
     private AudioSource musicSource, ambienceSource, motorSource, uiSource, sfxSource;
     private AudioListener listener;
-    private Coroutine musicFade;
+    private Coroutine musicFadeRoutine;
+    private float musicFade;          // 0..1, lo mueve el fundido
+    private bool playingGameMusic;
     private ScooterController scooter;
     private float nextScooterSearch;
 
@@ -98,6 +106,10 @@ public class AudioManager : MonoBehaviour
         motorSource = NewSource(loop: true, ignorePause: false);
         uiSource = NewSource(loop: false, ignorePause: true);    // los clics suenan también en pausa
         sfxSource = NewSource(loop: false, ignorePause: false);
+        // Música, ambiente y motor empiezan en silencio (su volumen lo controla el código);
+        // los efectos usan su volumen en cada PlayOneShot, así que su fuente va al máximo
+        uiSource.volume = 1f;
+        sfxSource.volume = 1f;
 
         listener = GetComponent<AudioListener>();
         if (listener == null) listener = gameObject.AddComponent<AudioListener>();
@@ -127,6 +139,7 @@ public class AudioManager : MonoBehaviour
         s.loop = loop;
         s.spatialBlend = 0f;
         s.ignoreListenerPause = ignorePause;
+        s.volume = 0f;
         return s;
     }
 
@@ -144,49 +157,66 @@ public class AudioManager : MonoBehaviour
     private void OnActiveSceneChanged(Scene previous, Scene next)
     {
         bool city = next.name == GameManager.CityScene;
-        SetMusic(city ? gameMusic : menuMusic);
+        if (city) SetMusic(gameMusic, true, gameMusicFadeIn);
+        else SetMusic(menuMusic, false, menuMusicFadeIn);
 
         ambienceSource.clip = city ? cityAmbience : null;
-        ambienceSource.volume = ambienceVolume * masterVolume;
         if (ambienceSource.clip != null) ambienceSource.Play(); else ambienceSource.Stop();
 
         scooter = null;
     }
 
-    private void SetMusic(AudioClip clip)
+    // Si ya suena ese tema (por ejemplo, del splash al menú) sigue sin cortarse.
+    // Si no, baja rápido la música anterior y la nueva empieza muy baja y sube poco a poco.
+    // El fundido es un multiplicador (musicFade, de 0 a 1): el volumen del inspector se aplica en cada frame.
+    private void SetMusic(AudioClip clip, bool game, float fadeIn)
     {
-        if (musicSource.clip == clip && musicSource.isPlaying) return;
-        if (musicFade != null) StopCoroutine(musicFade);
-        musicFade = StartCoroutine(FadeTo(clip));
+        if (musicSource.clip == clip && musicSource.isPlaying) { playingGameMusic = game; return; }
+        if (musicFadeRoutine != null) StopCoroutine(musicFadeRoutine);
+        musicFadeRoutine = StartCoroutine(FadeTo(clip, game, fadeIn));
     }
 
-    private IEnumerator FadeTo(AudioClip clip)
+    private IEnumerator FadeTo(AudioClip clip, bool game, float fadeIn)
     {
-        const float fadeTime = 0.6f;
-        float start = musicSource.volume;
-        for (float t = 0f; t < fadeTime && musicSource.isPlaying; t += Time.unscaledDeltaTime)
+        const float fadeOut = 0.6f;
+        float start = musicFade;
+        for (float t = 0f; t < fadeOut && musicSource.isPlaying; t += Time.unscaledDeltaTime)
         {
-            musicSource.volume = Mathf.Lerp(start, 0f, t / fadeTime);
+            musicFade = Mathf.Lerp(start, 0f, t / fadeOut);
+            ApplyVolumes();
             yield return null;
         }
 
         musicSource.Stop();
         musicSource.clip = clip;
+        playingGameMusic = game;
+        musicFade = 0f;
+        ApplyVolumes();                  // en silencio ANTES de Play: si no, se oye un golpe a todo volumen
         if (clip == null) yield break;
 
         musicSource.Play();
-        float target = musicVolume * masterVolume;
-        for (float t = 0f; t < fadeTime; t += Time.unscaledDeltaTime)
+        for (float t = 0f; t < fadeIn; t += Time.unscaledDeltaTime)
         {
-            musicSource.volume = Mathf.Lerp(0f, target, t / fadeTime);
+            float k = t / fadeIn;
+            musicFade = k * k;   // curva suave: al principio sube despacio
+            ApplyVolumes();
             yield return null;
         }
-        musicSource.volume = target;
+        musicFade = 1f;
+        ApplyVolumes();
     }
 
     private void Update()
     {
+        ApplyVolumes();   // en cada frame: se pueden ajustar en el inspector mientras se juega
         UpdateMotor();
+    }
+
+    private void ApplyVolumes()
+    {
+        float musicVolume = playingGameMusic ? gameMusicVolume : menuMusicVolume;
+        musicSource.volume = musicVolume * masterVolume * musicFade;
+        ambienceSource.volume = ambienceVolume * masterVolume;
     }
 
     private void LateUpdate()
