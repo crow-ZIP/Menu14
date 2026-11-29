@@ -35,7 +35,10 @@ public class DefaultSelection : MonoBehaviour
 
     public void Select()
     {
-        if (firstSelected != null && EventSystem.current != null)
-            EventSystem.current.SetSelectedGameObject(firstSelected.gameObject);
+        if (firstSelected == null || EventSystem.current == null) return;
+
+        MenuButton.SilentSelect = true;   // selección automática: sin sonido
+        EventSystem.current.SetSelectedGameObject(firstSelected.gameObject);
+        MenuButton.SilentSelect = false;
     }
 }

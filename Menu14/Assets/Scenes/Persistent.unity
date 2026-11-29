@@ -1807,12 +1807,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AudioManager
   masterVolume: 1
-  musicVolume: 0.45
+  menuMusicVolume: 0.45
+  gameMusicVolume: 0.05
   ambienceVolume: 0.35
   sfxVolume: 0.9
   motorVolume: 0.5
-  menuMusic: {fileID: 0}
-  gameMusic: {fileID: 0}
+  menuMusicFadeIn: 6
+  gameMusicFadeIn: 20
+  menuMusic: {fileID: 8300000, guid: b40e70df57d9403e8fc75a4748aebf31, type: 3}
+  gameMusic: {fileID: 8300000, guid: 4d2cfa25dc3ed5842b50df01fbae4fab, type: 3}
   cityAmbience: {fileID: 8300000, guid: 391796ea912242944a2f97737f414a7e, type: 3}
   scooterMotor: {fileID: 8300000, guid: ce118e44fd404b26b3a6be4aa684de3c, type: 3}
   click: {fileID: 8300000, guid: 3725645f113577e4287415484938032a, type: 3}
