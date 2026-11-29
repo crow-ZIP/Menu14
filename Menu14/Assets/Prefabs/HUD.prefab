@@ -1890,6 +1890,7 @@ GameObject:
   - component: {fileID: 9173221533620755847}
   - component: {fileID: 2727374232408461233}
   - component: {fileID: 5693054469805720189}
+  - component: {fileID: 7790868791053119891}
   m_Layer: 0
   m_Name: Phone
   m_TagString: Untagged
@@ -1994,6 +1995,22 @@ MonoBehaviour:
   - {fileID: 32859987834479567}
   activeColor: {r: 0.1254902, g: 0.14509805, b: 0.05882353, a: 1}
   inactiveColor: {r: 0.5411765, g: 0.5647059, b: 0.40784314, a: 1}
+--- !u!114 &7790868791053119891
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4231481604747196373}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d1d572f2c9eb1843b346e8195d8297a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MapPrewarm
+  map: {fileID: 8395543301062565150}
+  cityCenter: {x: 0, y: 0, z: 4}
+  cityHalfSize: 100
+  waitFrames: 2
 --- !u!1 &4256935374175516735
 GameObject:
   m_ObjectHideFlags: 0
