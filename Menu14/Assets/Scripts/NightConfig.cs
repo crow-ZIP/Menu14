@@ -6,6 +6,7 @@ public class DeliveryRequest
 {
     public string customerName;
     public string destinationId;     // matches a delivery point in the City scene
+    public string destinationName;   // lo que se ve en el móvil (DeliveryPoint.displayName)
     public float timeLimit = 120f;   // seconds
     public int reward = 100;         // dinero que da al entregarlo
     public float distance;           // metros de recorrido desde el restaurante

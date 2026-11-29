@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 /// <summary>
 /// Pestañas del móvil. Con el móvil abierto, las acciones Player/Previous y Player/Next
@@ -13,6 +14,8 @@ public class PhoneTabs : MonoBehaviour
     [SerializeField] private GameObject[] pages;
     [Tooltip("Opcional: los textos de las pestañas de arriba, en el mismo orden que las páginas")]
     [SerializeField] private TMP_Text[] tabLabels;
+    [Tooltip("Opcional: los iconos de las pestañas, en el mismo orden que las páginas")]
+    [SerializeField] private Graphic[] tabIcons;
     [SerializeField] private Color activeColor = Color.white;
     [SerializeField] private Color inactiveColor = new Color(1f, 1f, 1f, 0.35f);
 
@@ -46,8 +49,18 @@ public class PhoneTabs : MonoBehaviour
         for (int i = 0; i < pages.Length; i++)
             if (pages[i] != null) pages[i].SetActive(i == Current);
 
-        if (tabLabels == null) return;
-        for (int i = 0; i < tabLabels.Length; i++)
-            if (tabLabels[i] != null) tabLabels[i].color = i == Current ? activeColor : inactiveColor;
+        if (tabLabels != null)
+        {
+            for (int i = 0; i < tabLabels.Length; i++)
+            {
+                if (tabLabels[i] == null) continue;
+                tabLabels[i].color = i == Current ? activeColor : inactiveColor;
+                tabLabels[i].fontStyle = i == Current ? FontStyles.Bold : FontStyles.Normal;
+            }
+        }
+
+        if (tabIcons != null)
+            for (int i = 0; i < tabIcons.Length; i++)
+                if (tabIcons[i] != null) tabIcons[i].color = i == Current ? activeColor : inactiveColor;
     }
 }

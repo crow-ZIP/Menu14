@@ -21,6 +21,13 @@ public class PhoneMapUI : MonoBehaviour
     [SerializeField] private RectTransform targetIcon;
     [Tooltip("Opcional: texto con el destino")]
     [SerializeField] private TMP_Text infoLabel;
+    [Tooltip("Opcional: segunda línea, con el cliente o qué hacer")]
+    [SerializeField] private TMP_Text infoSubLabel;
+    [Tooltip("Opcional: cuenta atrás del pedido")]
+    [SerializeField] private TMP_Text infoTimeLabel;
+    [SerializeField] private DeliveryTimer timer;
+    [Tooltip("Por debajo de estos segundos, la cuenta atrás se pinta en rojo")]
+    [SerializeField] private float warningTime = 20f;
     [Tooltip("Grados extra para que el icono del jugador apunte hacia arriba. 180 si usas el sprite DropdownArrow")]
     [SerializeField] private float playerIconAngleOffset = 0f;
     [Tooltip("Margen (en píxeles del Canvas) para que el icono del destino no se salga por el borde")]
@@ -44,7 +51,6 @@ public class PhoneMapUI : MonoBehaviour
     private PhoneUI phone;
 
     private Transform target;            // a dónde hay que ir ahora
-    private string targetName = "";
     private DeliveryRequest checkedOrder; // pedido con el que se buscó el destino por última vez
     private float nextSearch;
 
@@ -55,6 +61,7 @@ public class PhoneMapUI : MonoBehaviour
     private void Awake()
     {
         phone = GetComponentInParent<PhoneUI>();
+        if (timer == null) timer = FindFirstObjectByType<DeliveryTimer>();
 
         texture = new RenderTexture(textureSize, textureSize, 16);
         mapImage.texture = texture;
@@ -100,7 +107,7 @@ public class PhoneMapUI : MonoBehaviour
         {
             playerIcon.gameObject.SetActive(false);
             targetIcon.gameObject.SetActive(false);
-            if (infoLabel != null) infoLabel.text = "Sin señal de GPS";
+            SetLabels("Sin señal de GPS", "", "");
             return;
         }
         if (!phoneOpen) return;
@@ -125,8 +132,37 @@ public class PhoneMapUI : MonoBehaviour
         targetIcon.gameObject.SetActive(target != null);
         if (target != null) PlaceIcon(targetIcon, target.position);
 
-        // 4. El texto: a dónde hay que ir
-        if (infoLabel != null) infoLabel.text = targetName;
+        // 4. Los textos: a dónde hay que ir
+        UpdateLabels();
+    }
+
+    private void UpdateLabels()
+    {
+        var gm = GameManager.Instance;
+        if (gm == null) { SetLabels("", "", ""); return; }
+
+        if (gm.HasActiveOrder)
+        {
+            DeliveryRequest order = gm.ActiveOrder;
+            string place = string.IsNullOrEmpty(order.destinationName) ? $"Entrega a {order.customerName}" : order.destinationName;
+            bool running = timer != null && timer.IsRunning;
+            SetLabels(place, order.customerName, running ? PhoneTheme.FormatTime(timer.TimeLeft) : "");
+            if (infoTimeLabel != null)
+                infoTimeLabel.color = running && timer.TimeLeft <= warningTime ? PhoneTheme.Red : PhoneTheme.Text;
+        }
+        else if (gm.HasAcceptedOrder)
+            SetLabels("Dragón Negro", $"Recoge el pedido de {gm.AcceptedOrder.customerName}", "");
+        else if (gm.HasDeliveriesLeft)
+            SetLabels("Dragón Negro", "Acepta un encargo en el PC", "");
+        else
+            SetLabels("Sin encargos", gm.NightTimeUp ? "Se acabó la noche" : "", "");
+    }
+
+    private void SetLabels(string place, string detail, string time)
+    {
+        if (infoLabel != null) infoLabel.text = place;
+        if (infoSubLabel != null) infoSubLabel.text = detail;
+        if (infoTimeLabel != null) infoTimeLabel.text = time;
     }
 
     // Pasa una posición del mundo a un punto dentro de la imagen del mapa.
@@ -157,13 +193,10 @@ public class PhoneMapUI : MonoBehaviour
         nextSearch = Time.time + 1f;
         target = null;
 
-        if (gm == null)
+        if (gm == null) return;
+
+        if (order != null)
         {
-            targetName = "";
-        }
-        else if (order != null)
-        {
-            targetName = $"Entrega a {order.customerName}";
             foreach (var point in FindObjectsByType<DeliveryPoint>(FindObjectsSortMode.None))
             {
                 if (point.destinationId == order.destinationId) { target = point.transform; break; }
@@ -171,13 +204,8 @@ public class PhoneMapUI : MonoBehaviour
         }
         else if (gm.HasDeliveriesLeft)
         {
-            targetName = "Recoge el pedido en el restaurante";
             var pickup = FindFirstObjectByType<OrderPickup>();
             if (pickup != null) target = pickup.transform;
-        }
-        else
-        {
-            targetName = "No quedan encargos esta noche";
         }
     }
 
