@@ -61,7 +61,13 @@ public class PhoneMapUI : MonoBehaviour
 
     private void Awake()
     {
-        phone = GetComponentInParent<PhoneUI>();
+        Setup();
+    }
+
+    private void Setup()
+    {
+        if (mapCamera != null) return;
+        phone = GetComponentInParent<PhoneUI>(true);
         if (timer == null) timer = FindFirstObjectByType<DeliveryTimer>();
 
         texture = new RenderTexture(textureSize, textureSize, 16);
@@ -71,14 +77,46 @@ public class PhoneMapUI : MonoBehaviour
         var cameraObject = new GameObject("MapCamera");
         cameraObject.transform.SetParent(transform, false);
         mapCamera = cameraObject.AddComponent<Camera>();
-        mapCamera.orthographic = true;
-        mapCamera.clearFlags = CameraClearFlags.SolidColor;
-        mapCamera.backgroundColor = backgroundColor;
-        mapCamera.cullingMask = mapLayers;
-        mapCamera.nearClipPlane = 1f;
-        mapCamera.farClipPlane = cameraHeight + 50f;
-        mapCamera.targetTexture = texture;
-        mapCamera.GetUniversalAdditionalCameraData().renderShadows = false;
+        ConfigureCamera(mapCamera);
+    }
+
+    private void ConfigureCamera(Camera cam)
+    {
+        cam.orthographic = true;
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = backgroundColor;
+        cam.cullingMask = mapLayers;
+        cam.nearClipPlane = 1f;
+        cam.farClipPlane = cameraHeight + 50f;
+        cam.targetTexture = texture;
+        cam.GetUniversalAdditionalCameraData().renderShadows = false;
+    }
+
+    // Pinta una vez toda la ciudad tal y como la pinta el mapa, sin que se vea.
+    // La primera vez que se pinta así (sin niebla, sin sombras y en una textura), la tarjeta gráfica tiene que
+    // preparar cada material y el juego se congela unos segundos. Con esto pasa al empezar la noche, no al abrir el mapa.
+    public void Prewarm(Vector3 center, float halfSize)
+    {
+        Setup();
+        var cameraObject = new GameObject("MapCameraPrewarm");
+        Camera cam = cameraObject.AddComponent<Camera>();
+        cam.enabled = false;
+        ConfigureCamera(cam);
+        cam.orthographicSize = halfSize;
+        cam.aspect = 1f;
+        cameraObject.transform.SetPositionAndRotation(center + Vector3.up * cameraHeight, Quaternion.Euler(90f, 0f, 0f));
+
+        bool fog = RenderSettings.fog;
+        SphericalHarmonicsL2 ambient = RenderSettings.ambientProbe;
+        var mapLight = new SphericalHarmonicsL2();
+        mapLight.AddAmbientLight(mapAmbient);
+        RenderSettings.fog = false;
+        RenderSettings.ambientProbe = mapLight;
+        cam.Render();
+        RenderSettings.fog = fog;
+        RenderSettings.ambientProbe = ambient;
+
+        Destroy(cameraObject);
     }
 
     private void OnEnable()
