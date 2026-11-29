@@ -4,6 +4,11 @@ public class DeliveryPoint : MonoBehaviour
 {
     public string destinationId = "Entrega1";
 
+    [Tooltip("Nombre que se ve en el móvil: \"Calle del Olmo\", \"Plaza del Mercado\"... Vacío = se usa el Destination Id")]
+    public string displayName;
+
+    public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? destinationId : displayName;
+
     [Tooltip("Opcional: hijo que se enciende cuando este es el destino del pedido actual (sin collider)")]
     public GameObject marker;
 

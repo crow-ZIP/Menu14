@@ -53,6 +53,7 @@ public class OrderGenerator
         {
             customerName = PickName(config.customerNames, busyNames),
             destinationId = point.destinationId,
+            destinationName = point.DisplayName,
             distance = distance,
             reward = RoundTo(reward, config.rewardRounding),
             timeLimit = RoundTo(time, config.timeRounding),
