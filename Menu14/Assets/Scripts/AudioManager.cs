@@ -96,6 +96,36 @@ public class AudioManager : MonoBehaviour
         if (clip != null) AudioSource.PlayClipAtPoint(clip, position, volume * instance.sfxVolume * instance.masterVolume);
     }
 
+    /// <summary>
+    /// Sonido en bucle con posición en el mundo (por ejemplo, la manifestación). Suena a todo volumen hasta
+    /// fullDistance metros y va bajando hasta apagarse en maxDistance. Se pausa con el juego y desaparece
+    /// junto con 'parent' (al acabar la noche).
+    /// </summary>
+    public static AudioSource CreateLoop3D(AudioClip clip, Transform parent, Vector3 position, float volume,
+                                           float fullDistance, float maxDistance)
+    {
+        if (clip == null) return null;
+        var go = new GameObject("Sonido_" + clip.name);
+        go.transform.SetParent(parent, false);
+        go.transform.position = position;
+
+        AudioSource s = go.AddComponent<AudioSource>();
+        s.clip = clip;
+        s.loop = true;
+        s.playOnAwake = false;
+        s.spatialBlend = 1f;                               // 3D
+        s.rolloffMode = AudioRolloffMode.Linear;           // baja de forma pareja con la distancia
+        s.minDistance = fullDistance;
+        s.maxDistance = Mathf.Max(fullDistance + 1f, maxDistance);
+        s.dopplerLevel = 0f;
+        s.spread = 120f;                                   // suena "envolvente", no como un punto
+        float scale = instance != null ? instance.sfxVolume * instance.masterVolume : 1f;
+        s.volume = volume * scale;
+        s.Play();
+        s.time = Random.Range(0f, clip.length * 0.9f);     // que no empiece siempre igual
+        return s;
+    }
+
     private void Awake()
     {
         if (instance != null) { Destroy(this); return; }
