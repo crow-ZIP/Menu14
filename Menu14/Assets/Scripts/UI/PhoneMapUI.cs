@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
 /// <summary>
@@ -77,6 +78,7 @@ public class PhoneMapUI : MonoBehaviour
         mapCamera.nearClipPlane = 1f;
         mapCamera.farClipPlane = cameraHeight + 50f;
         mapCamera.targetTexture = texture;
+        mapCamera.GetUniversalAdditionalCameraData().renderShadows = false;
     }
 
     private void OnEnable()
