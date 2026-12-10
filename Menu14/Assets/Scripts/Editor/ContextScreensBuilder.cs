@@ -38,7 +38,8 @@ public static class ContextScreensBuilder
         { "Pausa", "Esc", "Start" },
     };
 
-    private static Sprite panelSprite, buttonSprite, iconNext, iconBack, iconPlay, iconControls, iconMoon, iconPackage;
+    private static Sprite panelSprite, buttonSprite, iconNext, iconBack, iconPlay, iconControls, iconMoon, iconPackage,
+                          iconPolice, iconScooter, iconBrokenPackage;
     private static TMP_FontAsset font;
     private static int uiLayer;
 
@@ -53,6 +54,9 @@ public static class ContextScreensBuilder
         iconControls = LoadSprite("Icono_Controles.png");
         iconMoon = LoadSprite("Resumen/Luna.png");
         iconPackage = LoadSprite("Pedido/Paquete_100.png");
+        iconPolice = LoadSprite("Resumen/Insignia_Policia.png");
+        iconScooter = LoadSprite("Logo_Patinete.png");
+        iconBrokenPackage = LoadSprite("Pedido/Paquete_50.png");
         font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
         if (font == null) font = TMP_Settings.defaultFontAsset;
 
@@ -245,18 +249,50 @@ public static class ContextScreensBuilder
         so.FindProperty("dotOn").colorValue = Amber;
         so.FindProperty("dotOff").colorValue = DotOff;
 
-        SerializedProperty pages = so.FindProperty("pages");
-        pages.arraySize = 3;
-        SetPage(pages.GetArrayElementAtIndex(0), "Los pedidos", iconPackage, "",
+        SerializedProperty sequences = so.FindProperty("sequences");
+        sequences.arraySize = 3;
+
+        // Al empezar la primera noche
+        SerializedProperty intro = Sequence(sequences.GetArrayElementAtIndex(0), TutorialTopic.Intro, 0f, 3);
+        SetPage(intro.GetArrayElementAtIndex(0), "Los pedidos", iconPackage, "",
             "Acepta pedidos en el PC del restaurante, recógelos del estante y entrégalos a tiempo.\n" +
             $"Cada entrega <color={AmberHex}>te paga</color>. Reparte todo lo que puedas... que la cuota de autónomo no se paga sola.");
-        SetPage(pages.GetArrayElementAtIndex(1), "Los intereses", iconMoon, "",
+        SetPage(intro.GetArrayElementAtIndex(1), "Los intereses", iconMoon, "",
             $"Cada noche tienes que ganar al menos los intereses de la deuda: <color={AmberHex}>{{intereses}} €</color> esta noche.\n" +
             "Si no llegas, el Paisa te cruje. Y el Paisa no entiende de excusas.");
-        SetPage(pages.GetArrayElementAtIndex(2), "La deuda", null, "€",
+        SetPage(intro.GetArrayElementAtIndex(2), "La deuda", null, "€",
             $"Lo que te sobra cada noche va a la deuda con el Paisa: <color={AmberHex}>{{deuda}} €</color> en total.\n" +
             "Págala entera antes de la última noche y serás libre.");
+
+        // La primera vez que te pilla la policía
+        SerializedProperty police = Sequence(sequences.GetArrayElementAtIndex(1), TutorialTopic.Police, 1f, 2);
+        SetPage(police.GetArrayElementAtIndex(0), "¡Te han pillado!", iconPolice, "",
+            "Si llevas un pedido y un policía te ve durante unos segundos, te pilla.\n" +
+            $"Te quita el pedido y te sube la <color={AmberHex}>sospecha</color>.");
+        SetPage(police.GetArrayElementAtIndex(1), "La sospecha", null, "!",
+            "Si la sospecha llega al máximo, la policía te cierra el local y pierdes.\n" +
+            "Alguien tiene que cumplir los objetivos del mes.");
+
+        // La primera vez que te caes del patinete
+        SerializedProperty crash = Sequence(sequences.GetArrayElementAtIndex(2), TutorialTopic.Crash, 1.5f, 2);
+        SetPage(crash.GetArrayElementAtIndex(0), "¡Al suelo!", iconScooter, "",
+            $"Te caes si chocas con un <color={AmberHex}>bordillo</color> de frente, pasas rápido por un <color={AmberHex}>bache</color> " +
+            $"o te estampas contra un <color={AmberHex}>objeto o un coche</color>.\n" +
+            "El patinete no tiene seguro. Tú tampoco.");
+        SetPage(crash.GetArrayElementAtIndex(1), "El pedido", iconBrokenPackage, "",
+            $"Si llevas un pedido, cada caída lo estropea y <color={AmberHex}>te pagan menos</color> por él.\n" +
+            "Si se rompe del todo, lo pierdes.");
+
         so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private static SerializedProperty Sequence(SerializedProperty sequence, TutorialTopic topic, float delay, int pageCount)
+    {
+        sequence.FindPropertyRelative("topic").enumValueIndex = (int)topic;
+        sequence.FindPropertyRelative("delay").floatValue = delay;
+        SerializedProperty pages = sequence.FindPropertyRelative("pages");
+        pages.arraySize = pageCount;
+        return pages;
     }
 
     private static void SetPage(SerializedProperty page, string title, Sprite icon, string symbol, string body)

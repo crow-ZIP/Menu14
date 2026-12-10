@@ -1,17 +1,27 @@
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
+/// <summary>Cada explicación del tutorial y cuándo sale.</summary>
+public enum TutorialTopic
+{
+    Intro,    // al empezar la primera noche
+    Police,   // la primera vez que te pilla la policía
+    Crash,    // la primera vez que te caes del patinete
+}
+
 /// <summary>
-/// Pantallas de contexto que explican cómo se juega. Salen al empezar la primera noche,
-/// una detrás de otra: el botón "Siguiente" pasa a la próxima y en la última cierra el tutorial.
-/// Mientras está abierto el juego está en pausa (como el menú de pausa).
+/// Pantallas de contexto que explican cómo se juega. Cada tema (TutorialTopic) tiene sus pantallas,
+/// que salen una detrás de otra: el botón pasa a la siguiente y en la última cierra el tutorial.
+/// Cada tema sale una sola vez por partida. Mientras está abierto el juego está en pausa.
 /// Vive en la escena Persistent, en CanvasGlobal. Lo monta Tools > Interfaz > Montar tutorial y controles.
 ///
 /// En los textos se pueden usar: {deuda} = deuda total, {noches} = número de noches,
-/// {intereses} = intereses de la noche actual.
+/// {intereses} = intereses de la noche actual, {sospecha} = sospecha máxima.
 /// </summary>
 public class TutorialUI : MonoBehaviour
 {
@@ -24,6 +34,15 @@ public class TutorialUI : MonoBehaviour
         public Sprite icon;
         [Tooltip("Texto grande que hace de icono cuando no hay sprite (por ejemplo €)")]
         public string symbol;
+    }
+
+    [System.Serializable]
+    public class Sequence
+    {
+        public TutorialTopic topic;
+        [Tooltip("Segundos de juego que espera tras el suceso antes de salir (para que se vea qué ha pasado)")]
+        public float delay;
+        public Page[] pages;
     }
 
     [Tooltip("Panel con la interfaz del tutorial (hijo de este objeto)")]
@@ -47,13 +66,16 @@ public class TutorialUI : MonoBehaviour
     [SerializeField] private Sprite nextSprite;
     [SerializeField] private Sprite lastSprite;
 
-    [Header("Pantallas")]
-    [SerializeField] private Page[] pages;
+    [Header("Explicaciones")]
+    [SerializeField] private Sequence[] sequences;
 
     public static bool IsOpen { get; private set; }
 
+    private Page[] pages;
     private int pageIndex;
     private float popTime;
+    private readonly HashSet<TutorialTopic> shown = new HashSet<TutorialTopic>();     // ya vistos en esta partida
+    private readonly HashSet<TutorialTopic> pending = new HashSet<TutorialTopic>();   // esperando para salir
     private InputActionMap playerMap;
     private CursorLockMode savedLockState;
     private bool savedCursorVisible;
@@ -64,6 +86,9 @@ public class TutorialUI : MonoBehaviour
         if (panel != null) panel.SetActive(false);
     }
 
+    private void OnEnable() => ScooterCrash.Crashed += HandleCrash;
+    private void OnDisable() => ScooterCrash.Crashed -= HandleCrash;
+
     private void Start()
     {
         playerMap = InputSystem.actions.FindActionMap("Player");
@@ -71,6 +96,7 @@ public class TutorialUI : MonoBehaviour
         GameManager gm = GameManager.Instance;
         if (gm == null) return;
         gm.OnNightStarted += HandleNightStarted;
+        gm.OnPlayerCaught += HandlePlayerCaught;
 
         // Si se dio a Play desde City, la noche ya ha empezado antes de llegar aquí
         if (gm.NightRunning) HandleNightStarted();
@@ -78,29 +104,74 @@ public class TutorialUI : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (GameManager.Instance != null) GameManager.Instance.OnNightStarted -= HandleNightStarted;
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.OnNightStarted -= HandleNightStarted;
+            GameManager.Instance.OnPlayerCaught -= HandlePlayerCaught;
+        }
         IsOpen = false;
     }
 
+    // ---- Disparadores ----
     private void HandleNightStarted()
     {
         GameManager gm = GameManager.Instance;
-        if (IsOpen || gm == null || gm.CurrentNightIndex != 0) return;
-        if (pages == null || pages.Length == 0) return;
-        StartCoroutine(OpenNextFrame());
+        if (gm == null || gm.CurrentNightIndex != 0) return;
+
+        shown.Clear();   // primera noche = partida nueva: todo vuelve a salir una vez
+        Request(TutorialTopic.Intro);
     }
 
-    // Un fotograma de margen para que la escena termine de arrancar (el jugador bloquea el ratón al activarse)
-    private IEnumerator OpenNextFrame()
+    private void HandlePlayerCaught() => Request(TutorialTopic.Police);
+    private void HandleCrash(CrashCause cause) => Request(TutorialTopic.Crash);
+
+    /// <summary>Enseña las pantallas de un tema si aún no han salido en esta partida.</summary>
+    public void Request(TutorialTopic topic)
     {
-        yield return null;
-        Open();
+        Sequence sequence = Find(topic);
+        if (sequence == null || sequence.pages == null || sequence.pages.Length == 0) return;
+        if (shown.Contains(topic) || !pending.Add(topic)) return;
+        StartCoroutine(OpenWhenReady(sequence));
     }
 
-    public void Open()
+    private Sequence Find(TutorialTopic topic)
+    {
+        if (sequences == null) return null;
+        foreach (Sequence s in sequences)
+            if (s != null && s.topic == topic) return s;
+        return null;
+    }
+
+    private IEnumerator OpenWhenReady(Sequence sequence)
+    {
+        // Al menos un fotograma: la escena termina de arrancar (el jugador bloquea el ratón al activarse)
+        yield return null;
+        if (sequence.delay > 0f) yield return new WaitForSeconds(sequence.delay);
+
+        // Espera a que no haya otra cosa en pantalla (otra explicación, la pausa, el PC...)
+        while (IsOpen || PauseMenu.IsPaused || OrderTerminal.AnyOpen || Busy()) yield return null;
+
+        pending.Remove(sequence.topic);
+
+        // Si mientras tanto se acabó la partida o la noche, no sale (y podrá salir la próxima vez)
+        GameManager gm = GameManager.Instance;
+        if (gm == null || gm.IsGameOver || SceneManager.GetActiveScene().name != GameManager.CityScene) yield break;
+        shown.Add(sequence.topic);
+        Open(sequence.pages);
+    }
+
+    private static bool Busy()
+    {
+        GameManager gm = GameManager.Instance;
+        return gm != null && gm.IsLoading;
+    }
+
+    // ---- Abrir / cerrar ----
+    private void Open(Page[] sequencePages)
     {
         if (IsOpen) return;
         IsOpen = true;
+        pages = sequencePages;
 
         Time.timeScale = 0f;
         AudioListener.pause = true;
@@ -132,7 +203,7 @@ public class TutorialUI : MonoBehaviour
 
     private void Next()
     {
-        if (pageIndex < pages.Length - 1) ShowPage(pageIndex + 1);
+        if (pages != null && pageIndex < pages.Length - 1) ShowPage(pageIndex + 1);
         else Close();
     }
 
@@ -157,10 +228,11 @@ public class TutorialUI : MonoBehaviour
             symbolLabel.text = page.symbol;
         }
 
+        // Los puntos solo tienen sentido con más de una pantalla
         for (int i = 0; i < dots.Length; i++)
         {
             if (dots[i] == null) continue;
-            dots[i].gameObject.SetActive(i < pages.Length);
+            dots[i].gameObject.SetActive(pages.Length > 1 && i < pages.Length);
             dots[i].color = i == pageIndex ? dotOn : dotOff;
         }
 
@@ -176,7 +248,8 @@ public class TutorialUI : MonoBehaviour
         if (string.IsNullOrEmpty(text) || gm == null) return text;
         return text.Replace("{deuda}", gm.TotalMoneyGoal.ToString())
                    .Replace("{noches}", gm.NightCount.ToString())
-                   .Replace("{intereses}", gm.NightGoal.ToString());
+                   .Replace("{intereses}", gm.NightGoal.ToString())
+                   .Replace("{sospecha}", gm.MaxSuspicion.ToString());
     }
 
     // Pequeño "pop" de la ventana al cambiar de pantalla (tiempo sin escalar: el juego está en pausa)
