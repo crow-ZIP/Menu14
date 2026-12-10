@@ -31,6 +31,8 @@ public class ScooterMount : MonoBehaviour
     public float RemountTimeLeft => Mathf.Max(0f, remountTime - Time.time);
     public float RemountDuration { get; private set; }
     public bool CanMountNow => CanMount();
+    // Avisa cada vez que el jugador se sube. Lo usa ScooterControlsHint la primera vez.
+    public static event System.Action Mounted;
 
     const float ThrowLift = 0.2f;
 
@@ -80,6 +82,7 @@ public class ScooterMount : MonoBehaviour
         // PlayerLook libera el ratón en OnDisable
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+        Mounted?.Invoke();
     }
 
     void TryDismount()

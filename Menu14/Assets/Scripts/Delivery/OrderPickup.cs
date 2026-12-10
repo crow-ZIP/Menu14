@@ -11,6 +11,9 @@ public class OrderPickup : MonoBehaviour
     public Canvas prompt;
     public TMP_Text promptLabel;
 
+    // Avisa cada vez que se recoge un encargo del estante. Lo usa PhoneControlsHint con el primero.
+    public static event System.Action PickedUp;
+
     bool playerInside;
     InputAction interactAction;
 
@@ -35,6 +38,7 @@ public class OrderPickup : MonoBehaviour
         {
             AudioManager.Play(Sfx.OrderPickedUp);
             Notifications.Show($"Encargo de {customer} recogido. ¡En marcha!");
+            PickedUp?.Invoke();
         }
     }
 

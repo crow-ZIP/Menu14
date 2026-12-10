@@ -70,8 +70,15 @@ public class TutorialUI : MonoBehaviour
     [SerializeField] private Sequence[] sequences;
 
     public static bool IsOpen { get; private set; }
+    // Avisa cuando se cierra una explicación (con el tema que era). Lo usa MoveControlsHint tras la Intro.
+    public static event System.Action<TutorialTopic> Closed;
+    // true desde que empieza la primera noche hasta que se pasan todas las pantallas de la Intro
+    public static bool IntroPending { get; private set; }
+    // Mientras sea true la cámara del jugador no se mueve (lo mira PlayerLook)
+    public static bool HoldsCamera => IsOpen || IntroPending;
 
     private Page[] pages;
+    private TutorialTopic currentTopic;
     private int pageIndex;
     private float popTime;
     private readonly HashSet<TutorialTopic> shown = new HashSet<TutorialTopic>();     // ya vistos en esta partida
@@ -110,6 +117,7 @@ public class TutorialUI : MonoBehaviour
             GameManager.Instance.OnPlayerCaught -= HandlePlayerCaught;
         }
         IsOpen = false;
+        IntroPending = false;
     }
 
     // ---- Disparadores ----
@@ -119,19 +127,20 @@ public class TutorialUI : MonoBehaviour
         if (gm == null || gm.CurrentNightIndex != 0) return;
 
         shown.Clear();   // primera noche = partida nueva: todo vuelve a salir una vez
-        Request(TutorialTopic.Intro);
+        if (Request(TutorialTopic.Intro)) IntroPending = true;
     }
 
     private void HandlePlayerCaught() => Request(TutorialTopic.Police);
     private void HandleCrash(CrashCause cause) => Request(TutorialTopic.Crash);
 
-    /// <summary>Enseña las pantallas de un tema si aún no han salido en esta partida.</summary>
-    public void Request(TutorialTopic topic)
+    /// <summary>Enseña las pantallas de un tema si aún no han salido en esta partida. Devuelve si va a salir.</summary>
+    public bool Request(TutorialTopic topic)
     {
         Sequence sequence = Find(topic);
-        if (sequence == null || sequence.pages == null || sequence.pages.Length == 0) return;
-        if (shown.Contains(topic) || !pending.Add(topic)) return;
+        if (sequence == null || sequence.pages == null || sequence.pages.Length == 0) return false;
+        if (shown.Contains(topic) || !pending.Add(topic)) return false;
         StartCoroutine(OpenWhenReady(sequence));
+        return true;
     }
 
     private Sequence Find(TutorialTopic topic)
@@ -155,8 +164,13 @@ public class TutorialUI : MonoBehaviour
 
         // Si mientras tanto se acabó la partida o la noche, no sale (y podrá salir la próxima vez)
         GameManager gm = GameManager.Instance;
-        if (gm == null || gm.IsGameOver || SceneManager.GetActiveScene().name != GameManager.CityScene) yield break;
+        if (gm == null || gm.IsGameOver || SceneManager.GetActiveScene().name != GameManager.CityScene)
+        {
+            if (sequence.topic == TutorialTopic.Intro) IntroPending = false;
+            yield break;
+        }
         shown.Add(sequence.topic);
+        currentTopic = sequence.topic;
         Open(sequence.pages);
     }
 
@@ -199,6 +213,8 @@ public class TutorialUI : MonoBehaviour
         Cursor.visible = savedCursorVisible;
 
         if (panel != null) panel.SetActive(false);
+        if (currentTopic == TutorialTopic.Intro) IntroPending = false;
+        Closed?.Invoke(currentTopic);
     }
 
     private void Next()

@@ -34,7 +34,7 @@ public static class ContextScreensBuilder
         { "Mirar", "Ratón", "Stick der." },
         { "Interactuar", "E", "Y" },
         { "Abrir el móvil", "Tab", "Select" },
-        { "Pestañas del móvil", "1 / 2", "Cruceta" },
+        { "Pestañas del móvil", "Q", "Cruceta" },
         { "Pausa", "Esc", "Start" },
     };
 

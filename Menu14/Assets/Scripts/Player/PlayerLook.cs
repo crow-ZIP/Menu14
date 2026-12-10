@@ -17,6 +17,7 @@ public class PlayerLook : MonoBehaviour
 
     private InputAction lookAction;
     private float pitchAngle;
+    private bool held;   // la cámara estaba quieta por el tutorial
 
     void Start()
     {
@@ -37,6 +38,11 @@ public class PlayerLook : MonoBehaviour
 
     void Update()
     {
+        // En el primer nivel la cámara no se mueve hasta que se pasan todas las pantallas del tutorial
+        if (TutorialUI.HoldsCamera) { held = true; return; }
+        // El primer fotograma después se ignora: el ratón puede traer movimiento acumulado y daría un salto
+        if (held) { held = false; return; }
+
         Vector2 look = lookAction.ReadValue<Vector2>();
 
         // El ratón da píxeles por fotograma; el stick, una dirección que se escala por el tiempo
