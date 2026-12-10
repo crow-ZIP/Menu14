@@ -132,6 +132,8 @@ public class GameManager : MonoBehaviour
     public float NightTimeLeft { get; private set; }
     public bool NightRunning { get; private set; }
     public bool NightTimeUp => NightRunning && NightTimeLeft <= 0f;
+    // Avisa cuando empieza una noche (City recién cargada). Lo usa TutorialUI en la primera noche.
+    public event System.Action OnNightStarted;
     public bool InGracePeriod => NightTimeUp && HasActiveOrder;
     private bool nightClosed;
     private Coroutine endNightRoutine;
@@ -239,6 +241,7 @@ public class GameManager : MonoBehaviour
         };
         RefillOffers();
         OnOrdersChanged?.Invoke();
+        OnNightStarted?.Invoke();
     }
 
     private void ClearNight()
