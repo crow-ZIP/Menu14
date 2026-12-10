@@ -4,8 +4,8 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// Pestañas del móvil. Con el móvil abierto, las acciones Player/Previous y Player/Next
-/// (teclas 1 y 2, o la cruceta del mando izquierda / derecha) cambian de pestaña.
+/// Pestañas del móvil. Con el móvil abierto, Player/Next (tecla Q o cruceta derecha) pasa a la
+/// página siguiente y Player/Previous (cruceta izquierda) a la anterior. Al llegar al final da la vuelta.
 /// Solo se ve una página a la vez. Ponlo en el objeto Phone, junto a PhoneUI.
 /// </summary>
 public class PhoneTabs : MonoBehaviour
@@ -35,10 +35,18 @@ public class PhoneTabs : MonoBehaviour
 
     private void Update()
     {
-        if (phone != null && !phone.IsOpen) return;   // con el móvil guardado, 1 y 2 no hacen nada
+        if (phone != null && !phone.IsOpen) return;   // con el móvil guardado, Q no hace nada
 
-        if (previousAction != null && previousAction.WasPressedThisFrame()) Show(Current - 1);
-        if (nextAction != null && nextAction.WasPressedThisFrame()) Show(Current + 1);
+        if (previousAction != null && previousAction.WasPressedThisFrame()) Cycle(-1);
+        if (nextAction != null && nextAction.WasPressedThisFrame()) Cycle(+1);
+    }
+
+    // Avanza o retrocede una página dando la vuelta: con 2 páginas, Q alterna entre ellas
+    private void Cycle(int step)
+    {
+        if (pages == null || pages.Length == 0) return;
+        int count = pages.Length;
+        Show(((Current + step) % count + count) % count);
     }
 
     public void Show(int index)

@@ -22,7 +22,7 @@ public static class PhoneUIBuilder
     private const float Bezel = 10f;
     private const float SpriteCorner = 32f;   // el borde de 9-slice de Movil_Redondeado.png
 
-    private static Sprite rounded, iconOrders, iconMap, iconPin, iconMoon;
+    private static Sprite rounded, iconOrders, iconMap, iconPin, iconMoon, iconSwap;
     private static TMP_FontAsset font;
     private static int uiLayer;
 
@@ -34,6 +34,7 @@ public static class PhoneUIBuilder
         iconMap = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteFolder + "Icono_Mapa.png");
         iconPin = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteFolder + "Icono_Pin.png");
         iconMoon = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteFolder + "Icono_Luna.png");
+        iconSwap = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteFolder + "Icono_Cambiar.png");
         font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
         if (font == null) font = TMP_Settings.defaultFontAsset;
 
@@ -152,6 +153,18 @@ public static class PhoneUIBuilder
         Place(tabBar, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(0f, 60f));
         BuildTab(tabBar, "TabPedidos", "Pedidos", iconOrders, 0f, 0.5f, out TMP_Text ordersLabel, out Image ordersIcon);
         BuildTab(tabBar, "TabMapa", "Mapa", iconMap, 0.5f, 1f, out TMP_Text mapLabel, out Image mapIcon);
+
+        // La tecla para cambiar de página, entre los dos iconos: una tecla dibujada con la Q y una flecha doble debajo
+        RectTransform key = NewRect("TeclaQ", tabBar);
+        Place(key, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -6f), new Vector2(24f, 22f));
+        NewImage(key, PhoneTheme.TabInactive, 5f);                       // borde de la tecla
+        RectTransform keyFill = NewRect("Fondo", key);
+        Fill(keyFill, 1.5f, 1.5f, 1.5f, 1.5f);
+        NewImage(keyFill, PhoneTheme.Card, 3.5f);                          // cara de la tecla
+        TMP_Text keyLetter = NewText(NewRect("Letra", key), "Q", 13f, PhoneTheme.Text, TextAlignmentOptions.Center, true);
+        Fill((RectTransform)keyLetter.transform, 0f, 0f, 0f, 0f);
+        Image swapIcon = NewIcon(tabBar, "FlechaCambiar", iconSwap, PhoneTheme.TabInactive, 16f);
+        Place((RectTransform)swapIcon.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -31f), new Vector2(16f, 16f));
 
         // ---- 7. Conectar los scripts del Phone ----
         PhoneTabs tabs = phone.GetComponent<PhoneTabs>();
