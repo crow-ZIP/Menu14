@@ -134,6 +134,8 @@ public class GameManager : MonoBehaviour
     public bool NightTimeUp => NightRunning && NightTimeLeft <= 0f;
     // Avisa cuando empieza una noche (City recién cargada). Lo usa TutorialUI en la primera noche.
     public event System.Action OnNightStarted;
+    // Avisa cuando la policía pilla al jugador. Lo usa TutorialUI la primera vez.
+    public event System.Action OnPlayerCaught;
     public bool InGracePeriod => NightTimeUp && HasActiveOrder;
     private bool nightClosed;
     private Coroutine endNightRoutine;
@@ -578,6 +580,7 @@ public class GameManager : MonoBehaviour
         Debug.Log($"¡Pillado por la policía! Fianza: -{bailCost} €. Sospecha = {Suspicion + suspicionPenalty}");
         AddSuspicion(suspicionPenalty);
         if (lostOrder && !IsGameOver) AfterOrderFinished();
+        if (!IsGameOver) OnPlayerCaught?.Invoke();
     }
 
     // ---- Scene switching ----
