@@ -70,8 +70,11 @@ public class TutorialUI : MonoBehaviour
     [SerializeField] private Sequence[] sequences;
 
     public static bool IsOpen { get; private set; }
+    // Avisa cuando se cierra una explicación (con el tema que era). Lo usa MoveControlsHint tras la Intro.
+    public static event System.Action<TutorialTopic> Closed;
 
     private Page[] pages;
+    private TutorialTopic currentTopic;
     private int pageIndex;
     private float popTime;
     private readonly HashSet<TutorialTopic> shown = new HashSet<TutorialTopic>();     // ya vistos en esta partida
@@ -157,6 +160,7 @@ public class TutorialUI : MonoBehaviour
         GameManager gm = GameManager.Instance;
         if (gm == null || gm.IsGameOver || SceneManager.GetActiveScene().name != GameManager.CityScene) yield break;
         shown.Add(sequence.topic);
+        currentTopic = sequence.topic;
         Open(sequence.pages);
     }
 
@@ -199,6 +203,7 @@ public class TutorialUI : MonoBehaviour
         Cursor.visible = savedCursorVisible;
 
         if (panel != null) panel.SetActive(false);
+        Closed?.Invoke(currentTopic);
     }
 
     private void Next()
