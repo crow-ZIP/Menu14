@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// Icono del objeto comprado para esta noche, junto al paquete. Sin objeto, no se ve.
+// Icono del objeto comprado para esta noche, debajo del reloj. Sin objeto, no se ve.
 public class NightItemIcon : MonoBehaviour
 {
     [SerializeField] private Image icon;
