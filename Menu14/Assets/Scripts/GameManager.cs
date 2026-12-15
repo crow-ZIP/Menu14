@@ -19,6 +19,8 @@ public class GameManager : MonoBehaviour
     [SerializeField] private NightConfig[] nights;
     [Tooltip("Cifras de los encargos: ofertas a la vez, pago y tiempo según la distancia, nombres de clientes")]
     [SerializeField] private DeliveryConfig deliveryConfig;
+    [Tooltip("Objetos que se pueden comprar entre noches: precio, textos e icono")]
+    [SerializeField] private ShopConfig shopConfig;
 
     public int CurrentNightIndex { get; private set; }
     public NightConfig CurrentNight => nights[CurrentNightIndex];
@@ -54,6 +56,14 @@ public class GameManager : MonoBehaviour
     public int NightGoal => CurrentNight.moneyGoal;
     public int NightSurplus => Mathf.Max(0, NightMoney - NightGoal);
     public event System.Action OnMoneyChanged;
+
+    // ---- Tienda entre noches: un solo objeto, que dura la noche siguiente. Se paga con la deuda ya pagada ----
+    public ShopConfig Shop => shopConfig;
+    public NightItem OwnedItem { get; private set; }
+    public int ItemCost { get; private set; }   // lo que costó el objeto que llevas
+    public bool HasItem(NightItem item) => OwnedItem == item;
+    // Cuántas veces más tarda la policía en pillarte (1 = normal)
+    public float DetectionSlowdown => HasItem(NightItem.Mask) && shopConfig != null ? Mathf.Max(1f, shopConfig.maskDetectFactor) : 1f;
 
     // ---- Resumen de la última noche completada (lo enseña NightSummaryUI) ----
     public int LastNightNumber { get; private set; }
@@ -189,6 +199,7 @@ public class GameManager : MonoBehaviour
         Suspicion = 0;
         NightMoney = 0;
         TotalMoney = 0;
+        ClearItem();
         IsGameOver = false;
         ClearLastResult();
         nightHistory.Clear();
@@ -320,6 +331,7 @@ public class GameManager : MonoBehaviour
 
         TotalMoney += surplus;
         NightMoney = 0;
+        ClearItem();   // el objeto solo dura una noche
         ActiveOrder = null;
         AcceptedOrder = null;
         OnMoneyChanged?.Invoke();
@@ -343,6 +355,42 @@ public class GameManager : MonoBehaviour
         {
             GameOver("Se acabaron las noches sin pagar toda la deuda");
         }
+    }
+
+    // ---- Tienda (la usa ShopUI en la pantalla de resumen) ----
+    // Si ya llevas otro objeto, se cambia: cuenta también el dinero que te devuelven por él.
+    public bool CanBuyItem(NightItem item)
+    {
+        ShopConfig.Entry entry = shopConfig != null ? shopConfig.Get(item) : null;
+        return entry != null && TotalMoney + ItemCost >= entry.price;
+    }
+
+    public bool BuyItem(NightItem item)
+    {
+        if (!ShopOpen || HasItem(item) || !CanBuyItem(item)) return false;
+
+        int price = shopConfig.Get(item).price;
+        TotalMoney += ItemCost - price;
+        OwnedItem = item;
+        ItemCost = price;
+        OnMoneyChanged?.Invoke();
+        return true;
+    }
+
+    public void ReturnItem()
+    {
+        if (!ShopOpen || OwnedItem == NightItem.None) return;
+        TotalMoney += ItemCost;
+        ClearItem();
+        OnMoneyChanged?.Invoke();
+    }
+
+    private bool ShopOpen => currentScene == NightSummaryScene && !IsLoading;
+
+    private void ClearItem()
+    {
+        OwnedItem = NightItem.None;
+        ItemCost = 0;
     }
 
     // ---- Fin de partida ----
@@ -458,6 +506,7 @@ public class GameManager : MonoBehaviour
     public void DamageActiveOrder(float amount)
     {
         if (!HasActiveOrder || IsGameOver) return;
+        if (HasItem(NightItem.Helmet)) return;   // con el casco, el encargo no se estropea
 
         OrderIntegrity = InGracePeriod ? 0f : Mathf.Max(0f, OrderIntegrity - amount);
         if (OrderIntegrity > 0.001f) return;

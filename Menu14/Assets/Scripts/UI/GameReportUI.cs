@@ -71,6 +71,15 @@ public class GameReportUI : MonoBehaviour
                 values.Add(n.surplus);
                 colors.Add(values.Count % 2 == 1 ? debtColor : debtAltColor);
             }
+            // Lo gastado en la tienda se descuenta de las últimas noches, para que la barra cuadre con la deuda pagada
+            float spent = -gm.TotalMoney;
+            foreach (float v in values) spent += v;
+            for (int i = values.Count - 1; i >= 0 && spent > 0f; i--)
+            {
+                float cut = Mathf.Min(values[i], spent);
+                values[i] -= cut;
+                spent -= cut;
+            }
             if (values.Count == 0) { values.Add(0f); colors.Add(debtColor); }
             debtBar.Show(values, colors, gm.TotalMoneyGoal, 0.3f);
         }

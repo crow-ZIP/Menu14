@@ -4140,6 +4140,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 14bae219366c6cd4b898ad024eb5a9c3, type: 2}
   - {fileID: 11400000, guid: 0e0f777fb972ed04abb93290b07da8bd, type: 2}
   deliveryConfig: {fileID: 11400000, guid: 057a6d9b7c36a074c907f47e90e50308, type: 2}
+  shopConfig: {fileID: 11400000, guid: aacecb9650aa449e8effeb4cf21c91c0, type: 2}
   totalMoneyGoal: 1500
   maxSuspicion: 100
 --- !u!4 &1127816647

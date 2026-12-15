@@ -62,6 +62,8 @@ public class NightReportUI : MonoBehaviour
     [Tooltip("Segundos entre la aparición de un encargo y el siguiente")]
     [SerializeField] private float orderStep = 0.08f;
 
+    private GameManager shownManager;
+
     private IEnumerator Start()
     {
         if (nightTemplate != null) nightTemplate.SetActive(false);
@@ -74,10 +76,19 @@ public class NightReportUI : MonoBehaviour
 
         ShowWeek(gm, night);
         ShowCash(night);
-        ShowDebt(gm, night);
+        ShowDebt(gm, night, 0.9f);
         ShowSuspicion(gm, night);
+        shownManager = gm;
+        gm.OnMoneyChanged += RefreshDebt;   // comprar en la tienda baja la deuda pagada
         yield return ShowOrders(night);
     }
+
+    private void OnDestroy()
+    {
+        if (shownManager != null) shownManager.OnMoneyChanged -= RefreshDebt;
+    }
+
+    private void RefreshDebt() => ShowDebt(shownManager, shownManager.LastNightResult, 0f);
 
     private void ShowWeek(GameManager gm, GameManager.NightResult night)
     {
@@ -113,19 +124,21 @@ public class NightReportUI : MonoBehaviour
                          Mathf.Max(collected, night.interest + night.bail + night.surplus), 0.2f);
     }
 
-    private void ShowDebt(GameManager gm, GameManager.NightResult night)
+    private void ShowDebt(GameManager gm, GameManager.NightResult night, float barDelay)
     {
         int goal = gm.TotalMoneyGoal;
         int paid = gm.TotalMoney;
-        int before = paid - night.surplus;
+        int spent = gm.ItemCost;                                // lo gastado ahora en la tienda
+        int before = paid + spent - night.surplus;
+        int tonight = Mathf.Max(0, night.surplus - spent);      // se gasta primero lo de esta noche
         int nightsLeft = gm.NightCount - night.nightNumber;
 
         SetText(debtValue, $"{paid} <size=60%><color=#FFFFFFAA>/ {goal} €</color></size>");
         SetText(debtHint, $"Faltan {Mathf.Max(0, goal - paid)} € · {nightsLeft} {(nightsLeft == 1 ? "noche" : "noches")}");
-        SetText(debtNewLabel, $"Esta noche +{night.surplus} €");
+        SetText(debtNewLabel, spent > 0 ? $"Esta noche +{night.surplus} € (-{spent} €)" : $"Esta noche +{night.surplus} €");
         if (pastLegend != null) pastLegend.SetActive(before > 0);
         if (debtBar != null)
-            debtBar.Show(new float[] { before, night.surplus }, new[] { pastDebtColor, surplusColor }, goal, 0.9f);
+            debtBar.Show(new float[] { paid - tonight, tonight }, new[] { pastDebtColor, surplusColor }, goal, barDelay);
 
         if (nextNightLabel != null)
         {
