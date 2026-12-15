@@ -43,7 +43,7 @@ public class PoliceOfficer : MonoBehaviour
             AudioManager.Play(Sfx.Detected);
             nextAlertSound = Time.time + 3f;   // para que no suene sin parar si entras y sales del cono
         }
-        if (SeesPlayer) detection += Time.deltaTime;
+        if (SeesPlayer) detection += Time.deltaTime / gm.DetectionSlowdown;   // con la máscara, la barra sube más despacio
         else detection -= forgetSpeed * Time.deltaTime;
         detection = Mathf.Clamp(detection, 0f, timeToDetect);
 

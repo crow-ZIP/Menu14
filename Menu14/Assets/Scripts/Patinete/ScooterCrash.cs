@@ -49,11 +49,14 @@ public class ScooterCrash : MonoBehaviour
         wasRidden = ridden;
     }
 
+    // Con las suspensiones, ni bordillos ni baches ni resaltos te tiran
+    static bool HasSuspension => GameManager.Instance != null && GameManager.Instance.HasItem(NightItem.Suspension);
+
     bool CanFall() => config != null && scooter.IsRidden && !IsInvulnerable;
 
     void OnTriggerEnter(Collider other)
     {
-        if (!CanFall()) return;
+        if (!CanFall() || HasSuspension) return;
         Pothole pothole = other.GetComponentInParent<Pothole>();
         if (pothole == null) return;
 
@@ -63,7 +66,7 @@ public class ScooterCrash : MonoBehaviour
 
     void HandleCurbHit(float impact)
     {
-        if (!CanFall()) return;
+        if (!CanFall() || HasSuspension) return;
         if (impact >= config.curbFallSpeed) Fall(CrashCause.Curb, Forward());
     }
 
