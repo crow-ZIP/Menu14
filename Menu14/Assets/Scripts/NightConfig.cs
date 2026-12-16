@@ -35,6 +35,10 @@ public class NightConfig : ScriptableObject
     [Min(0)] public int patrolCarCount;
     [Range(0f, 1f)] public float trafficDensity = 0.3f;
 
+    [Header("Historia")]
+    [Tooltip("Cinemática que sale al llegar a City esta noche, antes de que empiece. Vacío = ninguna")]
+    public CinematicSequence cinematic;
+
     [Header("Goal")]
     [Tooltip("Intereses de la deuda: mínimo que hay que ganar esta noche. Solo el excedente paga la deuda")]
     public int moneyGoal = 500;

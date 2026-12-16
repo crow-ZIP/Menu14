@@ -62,6 +62,8 @@ public class CinematicSequence : MonoBehaviour
     [Header("Zona despejada")]
     [Tooltip("Los obstáculos que caigan dentro se ocultan mientras dura la cinemática")]
     [SerializeField] private Bounds clearArea = new Bounds(new Vector3(-48f, 1f, 0f), new Vector3(10f, 6f, 44f));
+    [Tooltip("Oculta los coches del tráfico (también las patrullas) mientras dura")]
+    [SerializeField] private bool hideTraffic;
 
     public bool Playing { get; private set; }
 
@@ -82,6 +84,7 @@ public class CinematicSequence : MonoBehaviour
     private float blendTime;
 
     private readonly List<Behaviour> disabledBehaviours = new List<Behaviour>();
+    private readonly List<Renderer> hiddenRenderers = new List<Renderer>();
     private readonly List<GameObject> hiddenObjects = new List<GameObject>();
 
     public IEnumerator Play()
@@ -297,7 +300,27 @@ public class CinematicSequence : MonoBehaviour
             }
         }
 
+        GameObject player = GameObject.FindGameObjectWithTag("Player");
+        if (player != null) HideRenderers(player.transform);
+        if (hideTraffic)
+            foreach (TrafficSpawner traffic in FindObjectsByType<TrafficSpawner>(FindObjectsSortMode.None))
+            {
+                HideRenderers(traffic.transform);
+                foreach (Light l in traffic.GetComponentsInChildren<Light>()) Disable(l);
+            }
+
+        cinematicCamera.cullingMask &= ~LayerMask.GetMask("UI");
         cinematicCamera.gameObject.SetActive(true);
+    }
+
+    private void HideRenderers(Transform root)
+    {
+        foreach (Renderer r in root.GetComponentsInChildren<Renderer>())
+        {
+            if (!r.enabled) continue;
+            r.enabled = false;
+            hiddenRenderers.Add(r);
+        }
     }
 
     private void Disable(Behaviour b)
@@ -312,6 +335,9 @@ public class CinematicSequence : MonoBehaviour
         foreach (Behaviour b in disabledBehaviours)
             if (b != null) b.enabled = true;
         disabledBehaviours.Clear();
+        foreach (Renderer r in hiddenRenderers)
+            if (r != null) r.enabled = true;
+        hiddenRenderers.Clear();
         foreach (GameObject go in hiddenObjects)
             if (go != null) go.SetActive(true);
         hiddenObjects.Clear();

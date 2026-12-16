@@ -12,6 +12,7 @@ public enum TutorialTopic
     Intro,    // al empezar la primera noche
     Police,   // la primera vez que te pilla la policía
     Crash,    // la primera vez que te caes del patinete
+    PatrolCars, // la primera noche con coches patrulla
 }
 
 /// <summary>
@@ -124,10 +125,21 @@ public class TutorialUI : MonoBehaviour
     private void HandleNightStarted()
     {
         GameManager gm = GameManager.Instance;
-        if (gm == null || gm.CurrentNightIndex != 0) return;
+        if (gm == null) return;
 
-        shown.Clear();   // primera noche = partida nueva: todo vuelve a salir una vez
-        if (Request(TutorialTopic.Intro)) IntroPending = true;
+        if (gm.CurrentNightIndex == 0)
+        {
+            shown.Clear();   // primera noche = partida nueva: todo vuelve a salir una vez
+            if (Request(TutorialTopic.Intro)) IntroPending = true;
+        }
+
+        if (FirstNightWithPatrolCars(gm)) Request(TutorialTopic.PatrolCars);
+    }
+
+    private static bool FirstNightWithPatrolCars(GameManager gm)
+    {
+        if (gm.CurrentNight.patrolCarCount <= 0) return false;
+        return gm.CurrentNightIndex == 0 || gm.GetNight(gm.CurrentNightIndex - 1).patrolCarCount <= 0;
     }
 
     private void HandlePlayerCaught() => Request(TutorialTopic.Police);
