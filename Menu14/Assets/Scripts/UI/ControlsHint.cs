@@ -38,6 +38,12 @@ public abstract class ControlsHint : MonoBehaviour
     [SerializeField, Range(0f, 0.5f)] protected float labelOutline = 0.25f;
     [SerializeField] protected Color labelOutlineColor = PhoneTheme.Text;
 
+    [Header("Fondo")]
+    [Tooltip("Caja oscura detrás de las teclas, como la de los avisos y el tutorial (alfa 0 = sin caja)")]
+    [SerializeField] protected Color panelColor = new Color(0.07f, 0.09f, 0.15f, 0.85f);
+    [SerializeField] protected Vector2 panelPadding = new Vector2(24f, 20f);
+    [SerializeField] protected float panelRadius = 20f;
+
     private const float SpriteCorner = 32f;   // el borde de 9-slice de Movil_Redondeado.png
     private static ControlsHint visible;      // el que está en pantalla ahora
 
@@ -53,6 +59,20 @@ public abstract class ControlsHint : MonoBehaviour
         group.blocksRaycasts = false;
 
         Build();
+        BuildPanel();
+    }
+
+    private void BuildPanel()
+    {
+        if (panelColor.a <= 0f) return;
+        RectTransform panel = NewRect("Caja", transform);
+        panel.SetAsFirstSibling();
+        panel.anchorMin = Vector2.zero;
+        panel.anchorMax = Vector2.one;
+        panel.pivot = new Vector2(0.5f, 0.5f);
+        panel.offsetMin = -panelPadding;
+        panel.offsetMax = panelPadding;
+        Rounded(panel.gameObject.AddComponent<Image>(), panelColor, panelRadius);
     }
 
     protected virtual void OnDestroy()

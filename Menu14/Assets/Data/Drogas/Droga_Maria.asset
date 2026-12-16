@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fed396822a74cc246aa32faad3b0bc96, type: 3}
+  m_Name: Droga_Maria
+  m_EditorClassIdentifier: Assembly-CSharp::DrugType
+  streetName: "Mar\xEDa"
+  coverName: Rollito de primavera
+  tagColor: {r: 0.3647059, g: 0.6666667, b: 0.23529412, a: 1}
+  icons:
+  - {fileID: 21300000, guid: 2b35d6c1743181441be7c358e6837a85, type: 3}
+  - {fileID: 21300000, guid: a3d30ccd459af7547a85a6d67ea7de06, type: 3}
+  - {fileID: 21300000, guid: 1391ec37602fb014092cde14d67c85ff, type: 3}
+  - {fileID: 21300000, guid: a771aa64cd383e14dbc4fd137fb2c099, type: 3}
+  blurbs:
+  - Hierba de la que se huele desde el portal. Va enrollada como un rollito, pero
+    de primavera tiene poco.
+  - "\xABEs para la espalda\xBB, dice el cliente. Lleva tres a\xF1os con la espalda
+    fatal."
+  - 'Ni se te ocurra abrirlo en el ascensor: el del quinto ya sospecha.'
+  - "El cliente pide \xABlo de siempre\xBB. No sabes qu\xE9 es lo de siempre, pero
+    huele a esto."
+  - "El portero del edificio ya ha preguntado dos veces si se est\xE1 quemando algo."
+  - "Para unos estudiantes de Bellas Artes. Dicen que les ayuda con \xABla inspiraci\xF3n\xBB."
+  - "El cliente pregunta si es ecol\xF3gica. Es tan natural que se nota desde la
+    esquina."

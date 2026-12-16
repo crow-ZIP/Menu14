@@ -35,6 +35,10 @@ public class DeliveryConfig : ScriptableObject
     [Tooltip("Segundos entre que acaba la noche y sale el resumen")]
     public float nightEndDelay = 2f;
 
+    [Header("Mercancía")]
+    [Tooltip("Lo que puede llevar un encargo. Se elige una al azar para cada uno")]
+    public DrugType[] drugs;
+
     [Header("Clientes")]
     public string[] customerNames =
     {

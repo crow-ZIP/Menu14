@@ -50,6 +50,7 @@ public class OrderGenerator
         float time = config.baseTime + config.secondsPerMeter * distance;
 
         string customer = PickName(config.customerNames, busyNames);
+        DrugType drug = PickDrug(config.drugs, busy);
         return new DeliveryRequest
         {
             customerName = customer,
@@ -58,7 +59,20 @@ public class OrderGenerator
             distance = distance,
             reward = RoundTo(reward, config.rewardRounding),
             timeLimit = RoundTo(time, config.timeRounding),
+            drug = drug,
+            blurb = drug != null ? drug.RandomBlurb() : "",
         };
+    }
+
+    static DrugType PickDrug(DrugType[] drugs, ICollection<DeliveryRequest> busy)
+    {
+        if (drugs == null || drugs.Length == 0) return null;
+
+        var free = new List<DrugType>(drugs);
+        foreach (DeliveryRequest order in busy) free.Remove(order.drug);
+        free.RemoveAll(d => d == null);
+        if (free.Count == 0) free.AddRange(drugs);
+        return free[Random.Range(0, free.Count)];
     }
 
     static float RouteDistance(Vector3 a, Vector3 b) => Mathf.Abs(a.x - b.x) + Mathf.Abs(a.z - b.z);
