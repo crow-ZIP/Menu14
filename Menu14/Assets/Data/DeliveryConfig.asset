@@ -19,7 +19,15 @@ MonoBehaviour:
   baseTime: 20
   secondsPerMeter: 0.25
   timeRounding: 5
+  onFootInterval: 10
+  onFootSuspicion: 10
+  customerSafeRadius: 6
   nightEndDelay: 2
+  drugs:
+  - {fileID: 11400000, guid: c481101f101182846b9bee818a620979, type: 2}
+  - {fileID: 11400000, guid: 852737473b1d90d43813066e48fffc40, type: 2}
+  - {fileID: 11400000, guid: da7ba38f1d06c8e4c8b2cac6a5d0217e, type: 2}
+  - {fileID: 11400000, guid: 626b849cb4708654aa9a42ac63065768, type: 2}
   customerNames:
   - Ana
   - Luis

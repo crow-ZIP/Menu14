@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fed396822a74cc246aa32faad3b0bc96, type: 3}
+  m_Name: Droga_Perico
+  m_EditorClassIdentifier: Assembly-CSharp::DrugType
+  streetName: Perico
+  coverName: Tres delicias extra de sal
+  tagColor: {r: 0.8627451, g: 0.9019608, b: 0.9490196, a: 1}
+  icons:
+  - {fileID: 21300000, guid: 6be36f86d237a9644a6b3fae7db4101c, type: 3}
+  - {fileID: 21300000, guid: 83c28f4ed21cd7a439bf40f38c7648ff, type: 3}
+  - {fileID: 21300000, guid: 8acbfe6e4244843498bbcbfc491db9e3, type: 3}
+  - {fileID: 21300000, guid: 5ea309cc724c9ed4b9806141ae46d5b5, type: 3}
+  blurbs:
+  - "Perico \xABdel bueno\xBB, seg\xFAn el Paisa. El Paisa tambi\xE9n dice que es
+    un empresario honrado."
+  - "Para un se\xF1or de corbata que \xABsolo lo toma los findes\xBB. Hoy es martes."
+  - Si estornudas encima, ya puedes ir haciendo las maletas.
+  - "Para un influencer de finanzas que dice haber \xABencontrado su energ\xEDa\xBB.
+    Se la llevas t\xFA."
+  - "Lleva m\xE1s cinta que un paquete de Correos. Y m\xE1s prisa."
+  - "El cliente vive en un \xE1tico con vistas al puerto. Paga tarde, pero paga."
+  - Si alguien pregunta, es sal para el arroz. Mucha sal. Mucho arroz.

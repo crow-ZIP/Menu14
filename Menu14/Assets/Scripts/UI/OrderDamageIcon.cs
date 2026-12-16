@@ -12,12 +12,19 @@ public class OrderDamageIcon : MonoBehaviour
     [SerializeField] private float popTime = 0.3f;
 
     private int shownState = -1;
+    private DeliveryRequest shownOrder;
     private float popTimer;
 
     private void Awake()
     {
         if (icon == null) icon = GetComponent<Image>();
         icon.enabled = false;
+    }
+
+    private Sprite SpriteFor(DeliveryRequest order, int state)
+    {
+        Sprite custom = order != null && order.drug != null ? order.drug.Icon(state) : null;
+        return custom != null ? custom : states[state];
     }
 
     private void Update()
@@ -27,12 +34,14 @@ public class OrderDamageIcon : MonoBehaviour
         if (gm != null && gm.HasActiveOrder && gm.OrderIntegrity > 0.001f && states != null && states.Length > 0)
             state = Mathf.Clamp(Mathf.RoundToInt((1f - gm.OrderIntegrity) * states.Length), 0, states.Length - 1);
 
-        if (state != shownState)
+        DeliveryRequest order = gm != null ? gm.ActiveOrder : null;
+        if (state != shownState || order != shownOrder)
         {
+            shownOrder = order;
             if (state > shownState && shownState >= 0) popTimer = popTime;
             shownState = state;
             icon.enabled = state >= 0;
-            if (state >= 0) icon.sprite = states[state];
+            if (state >= 0) icon.sprite = SpriteFor(order, state);
         }
 
         if (popTimer > 0f) popTimer = Mathf.Max(0f, popTimer - Time.deltaTime);
