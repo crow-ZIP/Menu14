@@ -15,7 +15,7 @@ MonoBehaviour:
   nightNumber: 3
   duration: 300
   maxDeliveries: 6
-  rewardMultiplier: 0.8
+  rewardMultiplier: 0.55
   policeCount: 2
   motoPoliceCount: 2
   patrolCarCount: 1

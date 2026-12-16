@@ -46,7 +46,6 @@ public class OrderGenerator
         DeliveryPoint point = candidates[Random.Range(0, candidates.Count)];
         float distance = RouteDistance(origin, point.transform.position);
 
-        float reward = (config.baseReward + config.rewardPerMeter * distance) * night.rewardMultiplier;
         float time = config.baseTime + config.secondsPerMeter * distance;
 
         string customer = PickName(config.customerNames, busyNames);
@@ -56,12 +55,18 @@ public class OrderGenerator
             destinationId = point.destinationId,
             destinationName = string.IsNullOrWhiteSpace(point.displayName) ? $"Entrega de {customer}" : point.displayName,
             distance = distance,
-            reward = RoundTo(reward, config.rewardRounding),
+            reward = Reward(config, night, distance),
             timeLimit = RoundTo(time, config.timeRounding),
         };
     }
 
-    static float RouteDistance(Vector3 a, Vector3 b) => Mathf.Abs(a.x - b.x) + Mathf.Abs(a.z - b.z);
+    public static float RouteDistance(Vector3 a, Vector3 b) => Mathf.Abs(a.x - b.x) + Mathf.Abs(a.z - b.z);
+
+    public static int Reward(DeliveryConfig config, NightConfig night, float distance)
+    {
+        float reward = (config.baseReward + config.rewardPerMeter * distance) * night.rewardMultiplier;
+        return RoundTo(reward, config.rewardRounding);
+    }
 
     static int RoundTo(float value, int step) => Mathf.Max(step, Mathf.RoundToInt(value / step) * step);
 

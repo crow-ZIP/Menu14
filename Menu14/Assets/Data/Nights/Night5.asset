@@ -15,9 +15,10 @@ MonoBehaviour:
   nightNumber: 5
   duration: 300
   maxDeliveries: 8
-  rewardMultiplier: 0.7
+  rewardMultiplier: 0.85
   policeCount: 2
   motoPoliceCount: 1
   patrolCarCount: 2
   trafficDensity: 0.7
+  cinematic: {fileID: 0}
   moneyGoal: 175

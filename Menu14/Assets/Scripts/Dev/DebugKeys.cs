@@ -12,7 +12,7 @@ public class DebugKeys : MonoBehaviour
     {
         Keyboard kb = Keyboard.current;
         GameManager gm = GameManager.Instance;
-        if (kb == null || gm == null || gm.IsGameOver) return;
+        if (!Debug.isDebugBuild || kb == null || gm == null || gm.IsGameOver) return;
 
         if (kb.nKey.wasPressedThisFrame) gm.CompleteNight();
         if (kb.mKey.wasPressedThisFrame) gm.AddNightMoney(100);
