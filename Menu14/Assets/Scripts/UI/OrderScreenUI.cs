@@ -23,8 +23,15 @@ public class OrderScreenUI : MonoBehaviour
     [Tooltip("Botón para terminar la noche. Solo se puede pulsar si ya están pagados los intereses o has llegado al máximo de encargos")]
     [SerializeField] private UnityEngine.UI.Button endNightButton;
 
+    [Header("Cabecera")]
+    [SerializeField] private TMP_Text nightChip;
+    [SerializeField] private TMP_Text deliveredChip;
+    [SerializeField] private TMP_Text interestChip;
+
     [Header("Colores")]
     [SerializeField] private Color pendingColor = Color.white;
+    [Tooltip("Icono del encargo si no tiene droga asignada")]
+    [SerializeField] private Sprite defaultIcon;
 
     private readonly List<OrderRowUI> rows = new List<OrderRowUI>();
 
@@ -40,6 +47,9 @@ public class OrderScreenUI : MonoBehaviour
     // La pantalla está desactivada casi siempre: se apunta al evento solo mientras se ve.
     private void OnEnable()
     {
+        PhoneUI phone = FindAnyObjectByType<PhoneUI>();
+        if (phone != null && phone.IsOpen) phone.SetOpen(false);
+
         if (GameManager.Instance == null) return;
         GameManager.Instance.OnOrdersChanged += Refresh;
         Refresh();
@@ -56,8 +66,14 @@ public class OrderScreenUI : MonoBehaviour
         GameManager gm = GameManager.Instance;
         var orders = gm.Offers;
 
-        if (title != null)
+        if (title != null && nightChip == null)
             title.text = $"Encargos · Noche {gm.CurrentNight.nightNumber} · Entregados {gm.DeliveredCount} / {gm.MaxDeliveries}";
+        if (nightChip != null) nightChip.text = $"Noche {gm.CurrentNight.nightNumber}";
+        if (deliveredChip != null) deliveredChip.text = $"Entregados <color=#FFC857>{gm.DeliveredCount}</color> / {gm.MaxDeliveries}";
+        if (interestChip != null)
+            interestChip.text = gm.NightInterestPaid
+                ? "Intereses <color=#7BD88F>pagados</color>"
+                : $"Intereses <color=#FFC857>{gm.NightMoney}</color> / {gm.NightGoal} €";
         if (notice != null) notice.text = NoticeText(gm);
         if (endNightButton != null) endNightButton.interactable = gm.CanEndNight;
 
@@ -76,14 +92,50 @@ public class OrderScreenUI : MonoBehaviour
             rows[i].gameObject.SetActive(used);
             if (!used) continue;
 
-            DeliveryRequest order = orders[i];
-            rows[i].label.text = $"<b>{order.customerName}</b> · {order.reward} €\n" +
-                                 $"<size=70%>{Mathf.RoundToInt(order.distance)} m · {FormatTime(order.timeLimit)} para entregarlo</size>";
-            rows[i].label.color = pendingColor;
+            Fill(rows[i], orders[i]);
 
             rows[i].acceptButton.gameObject.SetActive(true);
             rows[i].acceptButton.interactable = gm.CanAcceptOrder;
         }
+    }
+
+    private void Fill(OrderRowUI row, DeliveryRequest order)
+    {
+        if (row.label != null)
+        {
+            row.label.text = $"<b>{order.customerName}</b> · {order.reward} €\n" +
+                             $"<size=70%>{Mathf.RoundToInt(order.distance)} m · {FormatTime(order.timeLimit)} para entregarlo</size>";
+            row.label.color = pendingColor;
+        }
+
+        DrugType drug = order.drug;
+        Sprite icon = drug != null ? drug.Icon(0) : null;
+        if (row.icon != null) row.icon.sprite = icon != null ? icon : defaultIcon;
+        if (row.ticketLabel != null) row.ticketLabel.text = $"MENÚ 14 · Nº {TicketNumber(order)}";
+        if (row.drugTag != null)
+        {
+            row.drugTag.gameObject.SetActive(drug != null);
+            if (drug != null) row.drugTag.color = drug.tagColor;
+        }
+        if (row.drugLabel != null && drug != null) row.drugLabel.text = drug.streetName;
+        if (row.coverLabel != null) row.coverLabel.text = drug != null ? drug.coverName : "Menú 14";
+        if (row.blurbLabel != null) row.blurbLabel.text = string.IsNullOrEmpty(order.blurb) ? "" : order.blurb;
+        if (row.customerLabel != null)
+        {
+            bool namedPlace = !string.IsNullOrEmpty(order.destinationName) && !order.destinationName.StartsWith("Entrega de");
+            row.customerLabel.text = namedPlace
+                ? $"Para <b>{order.customerName}</b>\n<size=85%><color=#AEB9D1>{order.destinationName}</color></size>"
+                : $"Para <b>{order.customerName}</b>";
+        }
+        if (row.routeLabel != null) row.routeLabel.text = $"{Mathf.RoundToInt(order.distance)} m  ·  {FormatTime(order.timeLimit)} de margen";
+        if (row.rewardLabel != null) row.rewardLabel.text = $"{order.reward} €";
+    }
+
+    private static int TicketNumber(DeliveryRequest order)
+    {
+        int hash = 17;
+        foreach (char c in order.customerName + order.destinationId) hash = hash * 31 + c;
+        return 100 + Mathf.Abs(hash % 900);
     }
 
     private void Accept(int index)

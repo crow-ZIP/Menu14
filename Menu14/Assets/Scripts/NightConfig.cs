@@ -10,6 +10,8 @@ public class DeliveryRequest
     public float timeLimit = 120f;   // seconds
     public int reward = 100;         // dinero que da al entregarlo
     public float distance;           // metros de recorrido desde el restaurante
+    public DrugType drug;
+    public string blurb;
 }
 
 // One asset per night: Night1, Night2, Night3...

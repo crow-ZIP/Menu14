@@ -286,6 +286,7 @@ public class TutorialUI : MonoBehaviour
         RectTransform[] targets = FindFocusTargets(pages);
         yield return null;
         yield return new WaitForEndOfFrame();
+        if (!IsOpen) yield break;
         CaptureScreen(targets);
 
         if (panel != null) panel.SetActive(true);
