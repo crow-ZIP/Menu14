@@ -279,11 +279,11 @@ public static class ContextScreensBuilder
         RectTransform dotsRow = NewRect("Puntos", window);
         Place(dotsRow, Vector2.zero, new Vector2(200f, 20f));
         Height(dotsRow, 20f);
-        var dots = new Image[3];
+        var dots = new Image[4];
         for (int i = 0; i < dots.Length; i++)
         {
             RectTransform dot = NewRect($"Punto{i + 1}", dotsRow);
-            Place(dot, new Vector2((i - 1) * 34f, 0f), new Vector2(18f, 18f));
+            Place(dot, new Vector2((i - 1.5f) * 34f, 0f), new Vector2(18f, 18f));
             dots[i] = NewPanelImage(dot, i == 0 ? Amber : DotOff, panelSprite);
             dots[i].raycastTarget = false;
         }
@@ -346,16 +346,20 @@ public static class ContextScreensBuilder
         sequences.arraySize = 5;
 
         // Al empezar la primera noche
-        SerializedProperty intro = Sequence(sequences.GetArrayElementAtIndex(0), TutorialTopic.Intro, 0f, 3);
+        SerializedProperty intro = Sequence(sequences.GetArrayElementAtIndex(0), TutorialTopic.Intro, 0f, 4);
         SetPage(intro.GetArrayElementAtIndex(0), "Los pedidos", iconPackage, "",
             "Acepta pedidos en el PC del restaurante, recógelos del estante y entrégalos a tiempo.\n" +
             $"Cada entrega <color={AmberHex}>te paga</color>. Cuantas más hagas, antes te quitas al Paisa de encima.",
             pictureOrders, "", TutorialShape.Plain);
-        SetPage(intro.GetArrayElementAtIndex(1), "Los intereses", null, "€",
+        SetPage(intro.GetArrayElementAtIndex(1), "El reloj de la noche", iconMoon, "",
+            $"Esto es lo que te queda de noche: el aro se vacía, la luna se pone y debajo tienes los <color={AmberHex}>minutos exactos</color>.\n" +
+            "Cuando sale el sol se acaba el reparto. Si llevas un encargo encima, aún puedes entregarlo.",
+            null, "RelojCielo", TutorialShape.Plain);
+        SetPage(intro.GetArrayElementAtIndex(2), "Los intereses", null, "€",
             $"Cada noche tienes que ganar al menos los intereses de la deuda: <color={AmberHex}>{{intereses}} €</color> esta noche.\n" +
             "Lo llevas en el móvil. Si no llegas, el Paisa te cruje. Y el Paisa no entiende de excusas.",
             null, "Phone/Intereses", TutorialShape.Coin);
-        SetPage(intro.GetArrayElementAtIndex(2), "La deuda", null, "€",
+        SetPage(intro.GetArrayElementAtIndex(3), "La deuda", null, "€",
             $"Lo que ganas por encima de los intereses va a la deuda con el Paisa: <color={AmberHex}>{{deuda}} €</color> en total.\n" +
             "Págala entera antes de que acabe la última noche y serás libre.",
             picturePaisa, "", TutorialShape.Plain);

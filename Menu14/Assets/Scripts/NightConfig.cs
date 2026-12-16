@@ -27,6 +27,8 @@ public class NightConfig : ScriptableObject
     [Min(1)] public int maxDeliveries = 5;
     [Tooltip("Multiplica lo que paga cada encargo (1 = lo que diga DeliveryConfig). Más alto en las últimas noches, para que la deuda solo se pueda pagar en la última")]
     public float rewardMultiplier = 1f;
+    [Tooltip("Si compraste un objeto en la tienda, los encargos de esta noche pagan esto de más (0,3 = +30 %), para recuperar lo que costó. No se le dice al jugador")]
+    [Min(0f)] public float rewardBonusWithItem = 0.3f;
 
     [Header("City difficulty")]
     [Tooltip("Controles fijos con agente (se eligen al azar entre los puntos de control activos)")]
