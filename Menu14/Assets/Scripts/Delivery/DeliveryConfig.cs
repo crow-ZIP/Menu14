@@ -23,6 +23,14 @@ public class DeliveryConfig : ScriptableObject
     [Tooltip("El tiempo se redondea a múltiplos de esto")]
     [Min(1)] public int timeRounding = 5;
 
+    [Header("A pie con el encargo")]
+    [Tooltip("Segundos andando con el encargo fuera de las zonas seguras para que suba la sospecha")]
+    [Min(1f)] public float onFootInterval = 10f;
+    [Tooltip("Sospecha que sube cada vez que se cumple ese tiempo")]
+    public int onFootSuspicion = 10;
+    [Tooltip("Radio (m) alrededor del cliente en el que puedes bajarte del patinete sin que cuente")]
+    public float customerSafeRadius = 6f;
+
     [Header("Fin de la noche")]
     [Tooltip("Segundos entre que acaba la noche y sale el resumen")]
     public float nightEndDelay = 2f;
