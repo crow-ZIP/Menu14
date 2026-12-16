@@ -25,7 +25,7 @@ public class NightConfig : ScriptableObject
     public float duration = 300f;
     [Tooltip("Máximo de encargos que se pueden entregar esta noche. Los perdidos no cuentan")]
     [Min(1)] public int maxDeliveries = 5;
-    [Tooltip("Multiplica lo que paga cada encargo (1 = lo que diga DeliveryConfig). Más bajo en las últimas noches")]
+    [Tooltip("Multiplica lo que paga cada encargo (1 = lo que diga DeliveryConfig). Más alto en las últimas noches, para que la deuda solo se pueda pagar en la última")]
     public float rewardMultiplier = 1f;
 
     [Header("City difficulty")]
