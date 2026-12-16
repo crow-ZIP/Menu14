@@ -250,7 +250,7 @@ public static class ContextScreensBuilder
         so.FindProperty("dotOff").colorValue = DotOff;
 
         SerializedProperty sequences = so.FindProperty("sequences");
-        sequences.arraySize = 3;
+        sequences.arraySize = 4;
 
         // Al empezar la primera noche
         SerializedProperty intro = Sequence(sequences.GetArrayElementAtIndex(0), TutorialTopic.Intro, 0f, 3);
@@ -282,6 +282,15 @@ public static class ContextScreensBuilder
         SetPage(crash.GetArrayElementAtIndex(1), "El pedido", iconBrokenPackage, "",
             $"Si llevas un pedido, cada caída lo estropea y <color={AmberHex}>te pagan menos</color> por él.\n" +
             "Si se rompe del todo, lo pierdes.");
+
+        // La primera noche con coches patrulla (sale después de la cinemática de esa noche)
+        SerializedProperty patrol = Sequence(sequences.GetArrayElementAtIndex(3), TutorialTopic.PatrolCars, 0.5f, 2);
+        SetPage(patrol.GetArrayElementAtIndex(0), "Coches patrulla", iconPolice, "",
+            $"Desde esta noche, la policía también patrulla el barrio <color={AmberHex}>en coche</color>. Circulan con el tráfico, con las luces azules encendidas.\n" +
+            "Nunca sabes por qué calle van a aparecer.");
+        SetPage(patrol.GetArrayElementAtIndex(1), "Que no te huelan", null, "!",
+            $"Si pasas cerca de un coche patrulla con un pedido encima, <color={AmberHex}>lo detectan</color>: pierdes el encargo y te sube la <color={AmberHex}>sospecha</color>.\n" +
+            "Dales espacio: lo ven todo a su alrededor, también por el retrovisor.");
 
         so.ApplyModifiedPropertiesWithoutUndo();
     }

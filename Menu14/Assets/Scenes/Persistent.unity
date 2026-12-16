@@ -4143,7 +4143,6 @@ MonoBehaviour:
   shopConfig: {fileID: 11400000, guid: aacecb9650aa449e8effeb4cf21c91c0, type: 2}
   totalMoneyGoal: 1500
   maxSuspicion: 100
-  introCinematic: {fileID: 370340622433665351, guid: 41adc82196e893941914ee0456f51022, type: 3}
 --- !u!4 &1127816647
 Transform:
   m_ObjectHideFlags: 0
@@ -4826,6 +4825,21 @@ MonoBehaviour:
         menos</color> por \xE9l.\nSi se rompe del todo, lo pierdes."
       icon: {fileID: 21300000, guid: 0146f2ca0f22cfa429d532ef09b56bf2, type: 3}
       symbol: 
+  - topic: 3
+    delay: 0.5
+    pages:
+    - title: Coches patrulla
+      body: "Desde esta noche, la polic\xEDa tambi\xE9n patrulla el barrio <color=#FFC857>en
+        coche</color>. Circulan con el tr\xE1fico, con las luces azules encendidas.\nNunca
+        sabes por qu\xE9 calle van a aparecer."
+      icon: {fileID: 21300000, guid: a0cf3a02694f6b24bae87deadd4a80aa, type: 3}
+      symbol: 
+    - title: Que no te huelan
+      body: "Si pasas cerca de un coche patrulla con un pedido encima, <color=#FFC857>lo
+        detectan</color>: pierdes el encargo y te sube la <color=#FFC857>sospecha</color>.\nDales
+        espacio: lo ven todo a su alrededor, tambi\xE9n por el retrovisor."
+      icon: {fileID: 0}
+      symbol: '!'
 --- !u!1 &1375952612
 GameObject:
   m_ObjectHideFlags: 0

@@ -20,4 +20,5 @@ MonoBehaviour:
   motoPoliceCount: 1
   patrolCarCount: 0
   trafficDensity: 0.24
+  cinematic: {fileID: 370340622433665351, guid: 41adc82196e893941914ee0456f51022, type: 3}
   moneyGoal: 100

@@ -33,10 +33,7 @@ public class GameManager : MonoBehaviour
     [Tooltip("Si la sospecha llega a este valor, pierdes la partida")]
     [SerializeField] private int maxSuspicion = 100;
 
-    [Header("Cinemáticas")]
-    [Tooltip("Sale al empezar una partida nueva, en City, antes de la primera noche")]
-    [SerializeField] private CinematicSequence introCinematic;
-    private bool introPending;
+    private int cinematicPlayedNight = -1;
 
     public int TotalMoneyGoal => totalMoneyGoal;
     public int MaxSuspicion => maxSuspicion;
@@ -214,7 +211,7 @@ public class GameManager : MonoBehaviour
         ClearNight();
         OnSuspicionChanged?.Invoke(Suspicion);
         OnMoneyChanged?.Invoke();
-        introPending = introCinematic != null;
+        cinematicPlayedNight = -1;
         LoadScene(CityScene);   // el restaurante está dentro de City
     }
 
@@ -666,10 +663,10 @@ public class GameManager : MonoBehaviour
         SceneManager.SetActiveScene(SceneManager.GetSceneByName(sceneName));
         currentScene = sceneName;
 
-        if (sceneName == CityScene && introPending)
+        if (sceneName == CityScene && CurrentNight.cinematic != null && cinematicPlayedNight != CurrentNightIndex)
         {
-            introPending = false;
-            yield return PlayCinematic(introCinematic);
+            cinematicPlayedNight = CurrentNightIndex;
+            yield return PlayCinematic(CurrentNight.cinematic);
         }
 
         IsLoading = false;
