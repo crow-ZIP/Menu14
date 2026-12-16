@@ -19,6 +19,9 @@ MonoBehaviour:
   baseTime: 20
   secondsPerMeter: 0.25
   timeRounding: 5
+  onFootInterval: 10
+  onFootSuspicion: 10
+  customerSafeRadius: 6
   nightEndDelay: 2
   customerNames:
   - Ana

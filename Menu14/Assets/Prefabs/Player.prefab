@@ -249,6 +249,7 @@ GameObject:
   - component: {fileID: 2004743627288454912}
   - component: {fileID: 5191201804271960024}
   - component: {fileID: 7284908974304387097}
+  - component: {fileID: 196939011806338463}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -331,6 +332,24 @@ MonoBehaviour:
   gamepadSensitivity: 180
   minPitchAngle: -80
   maxPitchAngle: 80
+--- !u!114 &196939011806338463
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4444518393824645422}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3347e500c6c4e544296a0d9d71c042ef, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OnFootSuspicion
+  config: {fileID: 11400000, guid: 057a6d9b7c36a074c907f47e90e50308, type: 2}
+  restaurantDoor: {x: -48, y: 0.15, z: 38.5}
+  restaurantRadius: 8
+  restaurantInterior:
+    m_Center: {x: -48, y: 2.4, z: 43.5}
+    m_Extent: {x: 5.7, y: 2.5, z: 4.7}
 --- !u!1 &5497505088785050824
 GameObject:
   m_ObjectHideFlags: 0
