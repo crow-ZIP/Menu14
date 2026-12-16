@@ -24,7 +24,7 @@ public class OrderGenerator
         if (order != null) usedDestinations.Add(order.destinationId);
     }
 
-    public DeliveryRequest Create(DeliveryConfig config, NightConfig night, ICollection<DeliveryRequest> busy)
+    public DeliveryRequest Create(DeliveryConfig config, NightConfig night, ICollection<DeliveryRequest> busy, float rewardBonus = 0f)
     {
         points.RemoveAll(p => p == null);
         if (points.Count == 0) return null;
@@ -56,7 +56,7 @@ public class OrderGenerator
             destinationId = point.destinationId,
             destinationName = string.IsNullOrWhiteSpace(point.displayName) ? $"Entrega de {customer}" : point.displayName,
             distance = distance,
-            reward = Reward(config, night, distance),
+            reward = Reward(config, night, distance, rewardBonus),
             timeLimit = RoundTo(time, config.timeRounding),
             drug = drug,
             blurb = drug != null ? drug.RandomBlurb() : "",
@@ -77,9 +77,9 @@ public class OrderGenerator
 
     public static float RouteDistance(Vector3 a, Vector3 b) => Mathf.Abs(a.x - b.x) + Mathf.Abs(a.z - b.z);
 
-    public static int Reward(DeliveryConfig config, NightConfig night, float distance)
+    public static int Reward(DeliveryConfig config, NightConfig night, float distance, float bonus = 0f)
     {
-        float reward = (config.baseReward + config.rewardPerMeter * distance) * night.rewardMultiplier;
+        float reward = (config.baseReward + config.rewardPerMeter * distance) * night.rewardMultiplier * (1f + bonus);
         return RoundTo(reward, config.rewardRounding);
     }
 

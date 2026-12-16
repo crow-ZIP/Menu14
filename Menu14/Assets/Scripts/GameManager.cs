@@ -64,6 +64,11 @@ public class GameManager : MonoBehaviour
     public NightItem OwnedItem { get; private set; }
     public int ItemCost { get; private set; }   // lo que costó el objeto que llevas
     public bool HasItem(NightItem item) => OwnedItem == item;
+    // El objeto de la noche anterior: no se puede repetir dos noches seguidas
+    public NightItem PreviousItem { get; private set; }
+    public bool UsedLastNight(NightItem item) => item != NightItem.None && item == PreviousItem;
+    // Con un objeto comprado, los encargos de esa noche pagan más para recuperar lo que costó
+    public float ItemRewardBonus => OwnedItem != NightItem.None ? CurrentNight.rewardBonusWithItem : 0f;
     // Cuántas veces más tarda la policía en pillarte (1 = normal)
     public float DetectionSlowdown => HasItem(NightItem.Mask) && shopConfig != null ? Mathf.Max(1f, shopConfig.maskDetectFactor) : 1f;
 
@@ -202,6 +207,7 @@ public class GameManager : MonoBehaviour
         NightMoney = 0;
         TotalMoney = 0;
         ClearItem();
+        PreviousItem = NightItem.None;
         IsGameOver = false;
         ClearLastResult();
         nightHistory.Clear();
@@ -334,6 +340,7 @@ public class GameManager : MonoBehaviour
 
         TotalMoney += surplus;
         NightMoney = 0;
+        PreviousItem = OwnedItem;
         ClearItem();   // el objeto solo dura una noche
         ActiveOrder = null;
         AcceptedOrder = null;
@@ -365,7 +372,7 @@ public class GameManager : MonoBehaviour
     public bool CanBuyItem(NightItem item)
     {
         ShopConfig.Entry entry = shopConfig != null ? shopConfig.Get(item) : null;
-        return entry != null && TotalMoney + ItemCost >= entry.price;
+        return entry != null && !UsedLastNight(item) && TotalMoney + ItemCost >= entry.price;
     }
 
     public bool BuyItem(NightItem item)
@@ -580,7 +587,7 @@ public class GameManager : MonoBehaviour
 
         while (offers.Count < target)
         {
-            DeliveryRequest order = generator.Create(deliveryConfig, CurrentNight, busy);
+            DeliveryRequest order = generator.Create(deliveryConfig, CurrentNight, busy, ItemRewardBonus);
             if (order == null) break;
             offers.Add(order);
             busy.Add(order);

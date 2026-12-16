@@ -16,6 +16,7 @@ MonoBehaviour:
   duration: 300
   maxDeliveries: 6
   rewardMultiplier: 0.55
+  rewardBonusWithItem: 0.35
   policeCount: 2
   motoPoliceCount: 2
   patrolCarCount: 1

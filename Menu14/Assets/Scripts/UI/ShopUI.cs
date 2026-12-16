@@ -19,10 +19,19 @@ public class ShopUI : MonoBehaviour
         public TMP_Text title;
         public TMP_Text description;
         public TMP_Text price;
+        [Tooltip("Opcional: la etiqueta de precio que hay detrás del texto")]
+        public Image priceTag;
+        [Tooltip("Opcional: sello que sale encima (comprado, usado anoche)")]
+        public GameObject stamp;
+        public Image stampBackground;
+        public TMP_Text stampLabel;
     }
 
     [SerializeField] private Card[] cards;
     [SerializeField] private TMP_Text hint;
+    [Tooltip("Opcional: el toldo, que se balancea un poco")]
+    [SerializeField] private RectTransform awning;
+    [SerializeField] private float awningSway = 1.2f;
 
     [Header("Colores")]
     [SerializeField] private Color normalColor = new Color(0.2f, 0.25f, 0.35f);
@@ -31,6 +40,8 @@ public class ShopUI : MonoBehaviour
     [SerializeField] private Color tooExpensiveColor = new Color(1f, 0.45f, 0.4f);
     [Tooltip("Transparencia del icono y los textos cuando no te llega el dinero")]
     [SerializeField] [Range(0f, 1f)] private float disabledAlpha = 0.4f;
+    [SerializeField] private Color ownedStampColor = new Color(0.25f, 0.6f, 0.35f);
+    [SerializeField] private Color usedStampColor = new Color(0.7f, 0.22f, 0.19f);
 
     private GameManager gm;
 
@@ -79,6 +90,7 @@ public class ShopUI : MonoBehaviour
             if (entry == null) continue;
 
             bool owned = gm.HasItem(card.item);
+            bool usedLastNight = gm.UsedLastNight(card.item);
             bool available = owned || gm.CanBuyItem(card.item);
             float alpha = available ? 1f : disabledAlpha;
 
@@ -87,11 +99,34 @@ public class ShopUI : MonoBehaviour
             card.icon.color = new Color(1f, 1f, 1f, alpha);
             card.title.alpha = alpha;
             card.description.alpha = alpha;
-            card.price.text = owned ? "Comprado" : $"{entry.price} €";
-            card.price.color = owned ? Color.white : available ? priceColor : tooExpensiveColor;
+
+            if (card.priceTag != null)
+            {
+                card.priceTag.gameObject.SetActive(!owned);
+                card.priceTag.color = available ? priceColor : tooExpensiveColor * new Color(1f, 1f, 1f, alpha);
+                card.price.text = $"{entry.price} €";
+            }
+            else
+            {
+                card.price.text = owned ? "Comprado" : $"{entry.price} €";
+                card.price.color = owned ? Color.white : available ? priceColor : tooExpensiveColor;
+            }
+
+            if (card.stamp != null)
+            {
+                card.stamp.SetActive(owned || usedLastNight);
+                if (card.stampLabel != null) card.stampLabel.text = owned ? "EN LA MOCHILA" : "LA USASTE ANOCHE";
+                if (card.stampBackground != null) card.stampBackground.color = owned ? ownedStampColor : usedStampColor;
+            }
         }
 
         if (hint != null)
-            hint.text = gm.OwnedItem == NightItem.None ? "Elige uno. Se resta de la deuda pagada" : "Púlsalo otra vez para devolverlo";
+            hint.text = gm.OwnedItem == NightItem.None ? "Una por noche. Se paga de la deuda pagada" : "Púlsala otra vez para devolverla";
+    }
+
+    private void Update()
+    {
+        if (awning != null)
+            awning.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.unscaledTime * 1.6f) * awningSway);
     }
 }
