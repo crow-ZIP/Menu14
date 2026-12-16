@@ -58,8 +58,23 @@ public abstract class ControlsHint : MonoBehaviour
         group.interactable = false;
         group.blocksRaycasts = false;
 
+        Rebuild();
+        InputHint.DeviceChanged += HandleDeviceChanged;
+    }
+
+    private bool builtForGamepad;
+
+    private void Rebuild()
+    {
+        for (int i = transform.childCount - 1; i >= 0; i--) Destroy(transform.GetChild(i).gameObject);
+        builtForGamepad = InputHint.UsingGamepad;
         Build();
         BuildPanel();
+    }
+
+    private void HandleDeviceChanged()
+    {
+        if (group != null && group.alpha > 0f) Rebuild();
     }
 
     private void BuildPanel()
@@ -77,6 +92,7 @@ public abstract class ControlsHint : MonoBehaviour
 
     protected virtual void OnDestroy()
     {
+        InputHint.DeviceChanged -= HandleDeviceChanged;
         if (visible == this) visible = null;
     }
 
@@ -86,6 +102,7 @@ public abstract class ControlsHint : MonoBehaviour
     /// <summary>Enseña el aviso durante "duration" segundos.</summary>
     public void Show()
     {
+        if (builtForGamepad != InputHint.UsingGamepad) Rebuild();
         if (routine != null) StopCoroutine(routine);
         routine = StartCoroutine(ShowRoutine());
     }
@@ -183,7 +200,7 @@ public abstract class ControlsHint : MonoBehaviour
     /// <summary>Ancho que tendrá una tecla con ese texto (las de varias letras, como Tab, son más anchas).</summary>
     protected float KeyWidth(string text)
     {
-        if (string.IsNullOrEmpty(text) || text.Length == 1) return keySize;
+        if (string.IsNullOrEmpty(text) || text.Length == 1 || IsGlyph(text)) return keySize;
         TMP_Text probe = NewLabel("Medida", transform, text, fontSize, FontStyles.Bold, letterColor, 0f);
         float width = probe.GetPreferredValues(text).x + keySize * 0.6f;
         Destroy(probe.gameObject);
@@ -193,10 +210,19 @@ public abstract class ControlsHint : MonoBehaviour
     /// <summary>Crea una tecla con su esquina superior izquierda en "topLeft" (relativa a la esquina superior izquierda de este objeto).</summary>
     protected RectTransform MakeKey(string text, Vector2 topLeft, float width)
     {
-        RectTransform key = NewRect("Tecla" + text, transform);
+        RectTransform key = NewRect("Tecla", transform);
         key.anchorMin = key.anchorMax = key.pivot = new Vector2(0f, 1f);
         key.anchoredPosition = topLeft;
         key.sizeDelta = new Vector2(width, keySize);
+
+        if (IsGlyph(text))
+        {
+            TMP_Text glyph = NewLabel("Simbolo", key, text, keySize * 0.95f, FontStyles.Normal, Color.white, 0f);
+            Fill((RectTransform)glyph.transform, 0f);
+            glyph.alignment = TextAlignmentOptions.Center;
+            return key;
+        }
+
         Rounded(key.gameObject.AddComponent<Image>(), borderColor, cornerRadius);
 
         RectTransform face = NewRect("Fondo", key);
@@ -252,6 +278,8 @@ public abstract class ControlsHint : MonoBehaviour
         image.color = color;
         image.raycastTarget = false;
     }
+
+    protected static bool IsGlyph(string text) => text != null && text.StartsWith("<sprite");
 
     protected static RectTransform NewRect(string name, Transform parent)
     {

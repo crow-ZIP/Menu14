@@ -31,9 +31,15 @@ public class ScooterControlsHint : ControlsHint
 
     protected override void Build()
     {
-        BuildRows(labelGap,
-            new Row(accelerateText, "W"),
-            new Row(brakeText, "S"),
-            new Row(steerText, "A", "D"));
+        if (InputHint.UsingGamepad)
+            BuildRows(labelGap,
+                new Row(accelerateText, InputHint.Glyph("R2")),
+                new Row(brakeText, InputHint.Glyph("L2")),
+                new Row(steerText, InputHint.Glyph("stick_izq")));
+        else
+            BuildRows(labelGap,
+                new Row(accelerateText, "W"),
+                new Row(brakeText, "S"),
+                new Row(steerText, "A", "D"));
     }
 }

@@ -118,6 +118,8 @@ public class TutorialUI : MonoBehaviour
     [SerializeField] private Sequence[] sequences;
 
     public static bool IsOpen { get; private set; }
+    // Fotograma en el que se cerró: ese fotograma Esc no abre la pausa
+    public static int LastClosedFrame { get; private set; } = -1;
     // Avisa cuando se cierra una explicación (con el tema que era). Lo usa MoveControlsHint tras la Intro.
     public static event System.Action<TutorialTopic> Closed;
     // true desde que empieza la primera noche hasta que se pasan todas las pantallas de la Intro
@@ -132,6 +134,7 @@ public class TutorialUI : MonoBehaviour
     private readonly HashSet<TutorialTopic> shown = new HashSet<TutorialTopic>();     // ya vistos en esta partida
     private readonly HashSet<TutorialTopic> pending = new HashSet<TutorialTopic>();   // esperando para salir
     private InputActionMap playerMap;
+    private InputAction cancelAction;
     private CursorLockMode savedLockState;
     private bool savedCursorVisible;
 
@@ -167,6 +170,7 @@ public class TutorialUI : MonoBehaviour
     private void Start()
     {
         playerMap = InputSystem.actions.FindActionMap("Player");
+        cancelAction = InputSystem.actions.FindAction("UI/Cancel");
 
         GameManager gm = GameManager.Instance;
         if (gm == null) return;
@@ -444,6 +448,7 @@ public class TutorialUI : MonoBehaviour
     {
         if (!IsOpen) return;
         IsOpen = false;
+        LastClosedFrame = Time.frameCount;
 
         Time.timeScale = 1f;
         AudioListener.pause = false;
@@ -613,6 +618,11 @@ public class TutorialUI : MonoBehaviour
     private void Update()
     {
         if (!IsOpen || window == null) return;
+        if (panel != null && panel.activeSelf && cancelAction != null && cancelAction.WasPressedThisFrame())
+        {
+            Close();
+            return;
+        }
         popTime += Time.unscaledDeltaTime;
         float t = Mathf.Clamp01(popTime / 0.18f);
         float s = Mathf.Lerp(0.94f, 1f, 1f - (1f - t) * (1f - t));

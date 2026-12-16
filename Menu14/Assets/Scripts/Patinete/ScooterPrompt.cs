@@ -64,12 +64,5 @@ public class ScooterPrompt : MonoBehaviour
         }
     }
 
-    string KeyName()
-    {
-        if (interactAction == null) return "E";
-        string group = Gamepad.current != null ? "Gamepad" : "Keyboard&Mouse";
-        string key = interactAction.GetBindingDisplayString(InputBinding.MaskByGroup(group),
-                                                           InputBinding.DisplayStringOptions.DontIncludeInteractions);
-        return string.IsNullOrEmpty(key) ? "E" : key;
-    }
+    string KeyName() => InputHint.KeyName(interactAction);
 }

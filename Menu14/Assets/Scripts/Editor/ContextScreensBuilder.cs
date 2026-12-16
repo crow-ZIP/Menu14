@@ -32,13 +32,17 @@ public static class ContextScreensBuilder
     // Filas de la ventana de controles: acción, teclado, mando
     private static readonly string[,] ControlRows =
     {
-        { "Moverse / conducir", "W A S D", "Stick izq." },
-        { "Mirar", "Ratón", "Stick der." },
-        { "Interactuar", "E", "Y" },
-        { "Abrir el móvil", "Tab", "Select" },
-        { "Pestañas del móvil", "Q", "Cruceta" },
-        { "Pausa", "Esc", "Start" },
+        { "Moverse", "W A S D", Pad("stick_izq") },
+        { "Mirar", "Ratón", Pad("stick_der") },
+        { "Interactuar", "E", Pad("triangulo") },
+        { "Acelerar / frenar", "W / S", Pad("R2") + " / " + Pad("L2") },
+        { "Abrir y cerrar el móvil", "Tab", Pad("cruceta_arriba") },
+        { "Pestañas del móvil", "Q", Pad("cruceta_izq") + " " + Pad("cruceta_der") },
+        { "Aceptar / salir", "Enter / Esc", Pad("cruz") + " / " + Pad("circulo") },
+        { "Pausa", "Esc", Pad("options") },
     };
+
+    private static string Pad(string glyph) => $"<size=150%><sprite name=\"{glyph}\"></size>";
 
     private static Sprite panelSprite, buttonSprite, iconNext, iconBack, iconPlay, iconControls, iconMoon, iconPackage,
                           iconPolice, iconScooter, iconBrokenPackage, outlineSprite, shapeCoin, shapeAlert, shapeBadge, pictureOrders, picturePaisa,
@@ -139,7 +143,7 @@ public static class ContextScreensBuilder
         RectTransform list = NewRect("Lista", controls);
         Place(list, Vector2.zero, new Vector2(860f, 700f));
         for (int i = 0; i < ControlRows.GetLength(0); i++)
-            BuildControlRow(list, i, ControlRows[i, 0], ControlRows[i, 1], ControlRows[i, 2], 150f - i * 62f);
+            BuildControlRow(list, i, ControlRows[i, 0], ControlRows[i, 1], ControlRows[i, 2], 168f - i * 54f);
 
         Button back = CopyButton(resume, controls, "BotonVolver", "Volver", iconBack);
         ((RectTransform)back.transform).anchoredPosition = new Vector2(0f, -265f);
