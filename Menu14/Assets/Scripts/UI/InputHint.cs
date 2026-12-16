@@ -7,8 +7,16 @@ public static class InputHint
     public static event System.Action DeviceChanged;
 
     static bool? usingGamepad;
+    static bool listening;
 
-    public static bool UsingGamepad => usingGamepad ?? Gamepad.current != null;
+    public static bool UsingGamepad
+    {
+        get
+        {
+            Listen();
+            return usingGamepad ?? Gamepad.current != null;
+        }
+    }
 
     static readonly Dictionary<string, string> GamepadGlyphs = new Dictionary<string, string>
     {
@@ -27,9 +35,16 @@ public static class InputHint
     };
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void Init()
+    static void ResetState()
     {
         usingGamepad = null;
+        listening = false;
+    }
+
+    static void Listen()
+    {
+        if (listening) return;
+        listening = true;
         InputSystem.onActionChange -= OnActionChange;
         InputSystem.onActionChange += OnActionChange;
     }
@@ -49,6 +64,7 @@ public static class InputHint
     public static string KeyName(InputAction action, string fallback = "E")
     {
         if (action == null) return fallback;
+        Listen();
         if (UsingGamepad)
         {
             string glyph = GamepadGlyph(action);
