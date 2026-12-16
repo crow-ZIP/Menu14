@@ -49,6 +49,18 @@ public class PhoneTabs : MonoBehaviour
         Show(((Current + step) % count + count) % count);
     }
 
+    public bool ShowPageContaining(Transform target)
+    {
+        if (pages == null || target == null) return false;
+        for (int i = 0; i < pages.Length; i++)
+        {
+            if (pages[i] == null || !target.IsChildOf(pages[i].transform)) continue;
+            Show(i);
+            return true;
+        }
+        return false;
+    }
+
     public void Show(int index)
     {
         if (pages == null || pages.Length == 0) return;

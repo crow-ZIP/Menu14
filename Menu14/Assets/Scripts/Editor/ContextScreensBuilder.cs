@@ -26,6 +26,8 @@ public static class ContextScreensBuilder
     private static readonly Color KeyColor = new Color(0.2f, 0.25f, 0.35f, 1f);
     private static readonly Color DotOff = new Color(1f, 1f, 1f, 0.25f);
     private const string AmberHex = "#FFC857";
+    private static readonly Color BackdropTint = new Color(0.55f, 0.58f, 0.68f, 1f);
+    private const float WindowWidth = 860f;
 
     // Filas de la ventana de controles: acción, teclado, mando
     private static readonly string[,] ControlRows =
@@ -39,7 +41,8 @@ public static class ContextScreensBuilder
     };
 
     private static Sprite panelSprite, buttonSprite, iconNext, iconBack, iconPlay, iconControls, iconMoon, iconPackage,
-                          iconPolice, iconScooter, iconBrokenPackage;
+                          iconPolice, iconScooter, iconBrokenPackage, outlineSprite, shapeCoin, shapeAlert, shapeBadge, pictureOrders, picturePaisa,
+                          picturePolice, pictureCrash, picturePatrolClose;
     private static TMP_FontAsset font;
     private static int uiLayer;
 
@@ -57,6 +60,15 @@ public static class ContextScreensBuilder
         iconPolice = LoadSprite("Resumen/Insignia_Policia.png");
         iconScooter = LoadSprite("Logo_Patinete.png");
         iconBrokenPackage = LoadSprite("Pedido/Paquete_50.png");
+        outlineSprite = LoadSprite("Contorno.png");
+        shapeCoin = LoadSprite("Tutorial/Emblema_Moneda.png");
+        shapeAlert = LoadSprite("Tutorial/Emblema_Alerta.png");
+        shapeBadge = LoadSprite("Tutorial/Emblema_Escudo.png");
+        pictureOrders = LoadSprite("Tutorial/Tutorial_Pedidos.png");
+        picturePaisa = LoadSprite("Tutorial/Tutorial_Paisa.png");
+        picturePolice = LoadSprite("Tutorial/Tutorial_Policia.png");
+        pictureCrash = LoadSprite("Tutorial/Tutorial_Caida.png");
+        picturePatrolClose = LoadSprite("Tutorial/Tutorial_PatrullaCerca.png");
         font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
         if (font == null) font = TMP_Settings.defaultFontAsset;
 
@@ -174,34 +186,99 @@ public static class ContextScreensBuilder
         Fill(root);
         root.SetAsLastSibling();
 
-        // Fondo suave: se sigue viendo la ciudad detrás, pero no se puede hacer clic en nada más
         RectTransform panel = NewRect("PanelTutorial", root);
         Fill(panel);
-        Image dim = panel.gameObject.AddComponent<Image>();
-        dim.color = LightDim;
+        Image blocker = panel.gameObject.AddComponent<Image>();
+        blocker.color = Color.clear;
+
+        RawImage backdrop = NewRect("FondoDifuminado", panel).gameObject.AddComponent<RawImage>();
+        Fill((RectTransform)backdrop.transform);
+        backdrop.color = BackdropTint;
+        backdrop.raycastTarget = false;
+
+        RectTransform spotlight = NewRect("Resaltado", panel);
+        Place(spotlight, Vector2.zero, new Vector2(200f, 200f));
+        RawImage spotlightImage = NewRect("Captura", spotlight).gameObject.AddComponent<RawImage>();
+        Fill((RectTransform)spotlightImage.transform);
+        spotlightImage.raycastTarget = false;
+        RectTransform frameRect = NewRect("Marco", spotlight);
+        Fill(frameRect);
+        frameRect.offsetMin = new Vector2(-8f, -8f);
+        frameRect.offsetMax = new Vector2(8f, 8f);
+        Image frame = NewPanelImage(frameRect, Amber, outlineSprite);
+        frame.raycastTarget = false;
+
+        RectTransform pointer = NewRect("Pico", panel);
+        Place(pointer, Vector2.zero, new Vector2(40f, 40f));
+        NewPanelImage(pointer, WindowColor, null).raycastTarget = false;
 
         RectTransform window = NewRect("VentanaTutorial", panel);
-        Place(window, Vector2.zero, new Vector2(900f, 600f));
+        Place(window, Vector2.zero, new Vector2(WindowWidth, 600f));
         NewPanelImage(window, WindowColor, panelSprite);
+        var layout = window.gameObject.AddComponent<VerticalLayoutGroup>();
+        layout.padding = new RectOffset(40, 40, 48, 40);
+        layout.spacing = 16f;
+        layout.childAlignment = TextAnchor.UpperCenter;
+        layout.childControlWidth = false;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = false;
+        layout.childForceExpandHeight = false;
+        var fitter = window.gameObject.AddComponent<ContentSizeFitter>();
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        RectTransform emblem = NewRect("Emblema", window);
+        emblem.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+        emblem.anchorMin = emblem.anchorMax = new Vector2(0.5f, 1f);
+        emblem.pivot = new Vector2(0.5f, 0.5f);
+        emblem.anchoredPosition = new Vector2(0f, 8f);
+        emblem.sizeDelta = new Vector2(124f, 124f);
+        Image emblemShape = emblem.gameObject.AddComponent<Image>();
+        emblemShape.color = WindowColor;
+        emblemShape.raycastTarget = false;
+        Image emblemIcon = NewRect("Icono", emblem).gameObject.AddComponent<Image>();
+        Place((RectTransform)emblemIcon.transform, new Vector2(0f, 4f), new Vector2(66f, 66f));
+        emblemIcon.preserveAspect = true;
+        emblemIcon.raycastTarget = false;
+        TMP_Text emblemSymbol = NewText(NewRect("Simbolo", emblem), "!", 64f, Amber, TextAlignmentOptions.Center, true);
+        Place((RectTransform)emblemSymbol.transform, new Vector2(0f, 4f), new Vector2(100f, 90f));
+        emblem.gameObject.SetActive(false);
+
+        RectTransform picture = NewRect("Imagen", window);
+        Place(picture, Vector2.zero, new Vector2(WindowWidth - 100f, 322f));
+        Height(picture, 322f);
+        Image pictureMask = NewPanelImage(picture, Color.white, panelSprite);
+        pictureMask.raycastTarget = false;
+        picture.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+        Image pictureImage = NewRect("Foto", picture).gameObject.AddComponent<Image>();
+        Fill((RectTransform)pictureImage.transform);
+        pictureImage.raycastTarget = false;
+        RectTransform pictureBorder = NewRect("Borde", picture);
+        Fill(pictureBorder);
+        Image border = NewPanelImage(pictureBorder, new Color(Amber.r, Amber.g, Amber.b, 0.55f), outlineSprite);
+        border.raycastTarget = false;
 
         Image icon = NewRect("Icono", window).gameObject.AddComponent<Image>();
-        Place((RectTransform)icon.transform, new Vector2(0f, 190f), new Vector2(110f, 110f));
+        Place((RectTransform)icon.transform, Vector2.zero, new Vector2(110f, 110f));
+        Height((RectTransform)icon.transform, 110f);
         icon.preserveAspect = true;
         icon.raycastTarget = false;
 
         TMP_Text symbol = NewText(NewRect("Simbolo", window), "€", 110f, Amber, TextAlignmentOptions.Center, true);
-        Place((RectTransform)symbol.transform, new Vector2(0f, 190f), new Vector2(160f, 130f));
+        Place((RectTransform)symbol.transform, Vector2.zero, new Vector2(160f, 130f));
+        Height((RectTransform)symbol.transform, 130f);
 
         TMP_Text title = NewText(NewRect("Titulo", window), "Título", 56f, Amber, TextAlignmentOptions.Center, true);
-        Place((RectTransform)title.transform, new Vector2(0f, 92f), new Vector2(800f, 76f));
+        Place((RectTransform)title.transform, Vector2.zero, new Vector2(WindowWidth - 80f, 72f));
+        Height((RectTransform)title.transform, 72f);
 
         TMP_Text body = NewText(NewRect("Texto", window), "Texto", 30f, Color.white, TextAlignmentOptions.Center, false);
-        Place((RectTransform)body.transform, new Vector2(0f, -38f), new Vector2(780f, 180f));
+        Place((RectTransform)body.transform, Vector2.zero, new Vector2(WindowWidth - 100f, 180f));
         body.textWrappingMode = TextWrappingModes.Normal;
         body.lineSpacing = 4f;
 
         RectTransform dotsRow = NewRect("Puntos", window);
-        Place(dotsRow, new Vector2(0f, -148f), new Vector2(200f, 20f));
+        Place(dotsRow, Vector2.zero, new Vector2(200f, 20f));
+        Height(dotsRow, 20f);
         var dots = new Image[3];
         for (int i = 0; i < dots.Length; i++)
         {
@@ -215,7 +292,8 @@ public static class ContextScreensBuilder
         Button next = CopyButton(buttonTemplate, window, "BotonSiguiente", "", iconNext);
         var nextRect = (RectTransform)next.transform;
         nextRect.sizeDelta = new Vector2(160f, 72f);
-        nextRect.anchoredPosition = new Vector2(0f, -228f);
+        nextRect.anchoredPosition = Vector2.zero;
+        Height(nextRect, 72f);
         Transform nextIcon = next.transform.Find("Icono");
         Transform nextText = next.transform.Find("Texto");
         if (nextText != null) Object.DestroyImmediate(nextText.gameObject);
@@ -241,6 +319,21 @@ public static class ContextScreensBuilder
         SetRef(tutorial, "nextIcon", nextIcon != null ? nextIcon.GetComponent<Image>() : null);
         SetRef(tutorial, "nextSprite", iconNext);
         SetRef(tutorial, "lastSprite", iconPlay);
+        SetRef(tutorial, "backdrop", backdrop);
+        SetRef(tutorial, "spotlight", spotlight);
+        SetRef(tutorial, "spotlightImage", spotlightImage);
+        SetRef(tutorial, "spotlightFrame", frame);
+        SetRef(tutorial, "pointer", pointer);
+        SetRef(tutorial, "pictureFrame", picture.gameObject);
+        SetRef(tutorial, "pictureImage", pictureImage);
+        SetRef(tutorial, "emblem", emblem);
+        SetRef(tutorial, "emblemShape", emblemShape);
+        SetRef(tutorial, "emblemIcon", emblemIcon);
+        SetRef(tutorial, "emblemSymbol", emblemSymbol);
+        SetRef(tutorial, "coinShape", shapeCoin);
+        SetRef(tutorial, "alertShape", shapeAlert);
+        SetRef(tutorial, "badgeShape", shapeBadge);
+        SetRef(tutorial, "windowLayout", layout);
 
         var so = new SerializedObject(tutorial);
         SerializedProperty dotsProp = so.FindProperty("dots");
@@ -250,49 +343,63 @@ public static class ContextScreensBuilder
         so.FindProperty("dotOff").colorValue = DotOff;
 
         SerializedProperty sequences = so.FindProperty("sequences");
-        sequences.arraySize = 4;
+        sequences.arraySize = 5;
 
         // Al empezar la primera noche
         SerializedProperty intro = Sequence(sequences.GetArrayElementAtIndex(0), TutorialTopic.Intro, 0f, 3);
         SetPage(intro.GetArrayElementAtIndex(0), "Los pedidos", iconPackage, "",
             "Acepta pedidos en el PC del restaurante, recógelos del estante y entrégalos a tiempo.\n" +
-            $"Cada entrega <color={AmberHex}>te paga</color>. Reparte todo lo que puedas... que la cuota de autónomo no se paga sola.");
-        SetPage(intro.GetArrayElementAtIndex(1), "Los intereses", iconMoon, "",
+            $"Cada entrega <color={AmberHex}>te paga</color>. Cuantas más hagas, antes te quitas al Paisa de encima.",
+            pictureOrders, "", TutorialShape.Plain);
+        SetPage(intro.GetArrayElementAtIndex(1), "Los intereses", null, "€",
             $"Cada noche tienes que ganar al menos los intereses de la deuda: <color={AmberHex}>{{intereses}} €</color> esta noche.\n" +
-            "Si no llegas, el Paisa te cruje. Y el Paisa no entiende de excusas.");
+            "Lo llevas en el móvil. Si no llegas, el Paisa te cruje. Y el Paisa no entiende de excusas.",
+            null, "Phone/Intereses", TutorialShape.Coin);
         SetPage(intro.GetArrayElementAtIndex(2), "La deuda", null, "€",
-            $"Lo que te sobra cada noche va a la deuda con el Paisa: <color={AmberHex}>{{deuda}} €</color> en total.\n" +
-            "Págala entera antes de la última noche y serás libre.");
+            $"Lo que ganas por encima de los intereses va a la deuda con el Paisa: <color={AmberHex}>{{deuda}} €</color> en total.\n" +
+            "Págala entera antes de que acabe la última noche y serás libre.",
+            picturePaisa, "", TutorialShape.Plain);
 
         // La primera vez que te pilla la policía
         SerializedProperty police = Sequence(sequences.GetArrayElementAtIndex(1), TutorialTopic.Police, 1f, 2);
         SetPage(police.GetArrayElementAtIndex(0), "¡Te han pillado!", iconPolice, "",
             "Si llevas un pedido y un policía te ve durante unos segundos, te pilla.\n" +
-            $"Te quita el pedido y te sube la <color={AmberHex}>sospecha</color>.");
+            $"Te quita el pedido y te sube la <color={AmberHex}>sospecha</color>.",
+            picturePolice, "", TutorialShape.Badge);
         SetPage(police.GetArrayElementAtIndex(1), "La sospecha", null, "!",
-            "Si la sospecha llega al máximo, la policía te cierra el local y pierdes.\n" +
-            "Alguien tiene que cumplir los objetivos del mes.");
+            "Aquí, en el móvil, ves cuánta sospecha llevas. Si llega al máximo, la policía precinta el Dragón Negro.\n" +
+            "Y sin restaurante que te tape, no hay forma de pagar al Paisa.",
+            null, "Phone/Sospecha", TutorialShape.Alert);
 
         // La primera vez que te caes del patinete
-        SerializedProperty crash = Sequence(sequences.GetArrayElementAtIndex(2), TutorialTopic.Crash, 1.5f, 2);
-        SetPage(crash.GetArrayElementAtIndex(0), "¡Al suelo!", iconScooter, "",
-            $"Te caes si chocas con un <color={AmberHex}>bordillo</color> de frente, pasas rápido por un <color={AmberHex}>bache</color> " +
-            $"o te estampas contra un <color={AmberHex}>objeto o un coche</color>.\n" +
-            "El patinete no tiene seguro. Tú tampoco.");
-        SetPage(crash.GetArrayElementAtIndex(1), "El pedido", iconBrokenPackage, "",
-            $"Si llevas un pedido, cada caída lo estropea y <color={AmberHex}>te pagan menos</color> por él.\n" +
-            "Si se rompe del todo, lo pierdes.");
+        SerializedProperty crash = Sequence(sequences.GetArrayElementAtIndex(2), TutorialTopic.Crash, 1.5f, 1);
+        SetPage(crash.GetArrayElementAtIndex(0), "¡Al suelo!", iconBrokenPackage, "",
+            $"Los <color={AmberHex}>bordillos</color> de frente, los <color={AmberHex}>resaltos</color> a toda velocidad y los golpes te tiran del patinete.\n" +
+            $"Cada caída estropea el pedido y <color={AmberHex}>te pagan menos</color>. Este icono te dice cómo está; si se rompe del todo, lo pierdes.",
+            pictureCrash, "IconoEncargo", TutorialShape.Alert);
 
         // La primera noche con coches patrulla (sale después de la cinemática de esa noche)
-        SerializedProperty patrol = Sequence(sequences.GetArrayElementAtIndex(3), TutorialTopic.PatrolCars, 0.5f, 2);
-        SetPage(patrol.GetArrayElementAtIndex(0), "Coches patrulla", iconPolice, "",
-            $"Desde esta noche, la policía también patrulla el barrio <color={AmberHex}>en coche</color>. Circulan con el tráfico, con las luces azules encendidas.\n" +
-            "Nunca sabes por qué calle van a aparecer.");
-        SetPage(patrol.GetArrayElementAtIndex(1), "Que no te huelan", null, "!",
-            $"Si pasas cerca de un coche patrulla con un pedido encima, <color={AmberHex}>lo detectan</color>: pierdes el encargo y te sube la <color={AmberHex}>sospecha</color>.\n" +
-            "Dales espacio: lo ven todo a su alrededor, también por el retrovisor.");
+        SerializedProperty patrol = Sequence(sequences.GetArrayElementAtIndex(3), TutorialTopic.PatrolCars, 0.5f, 1);
+        SetPage(patrol.GetArrayElementAtIndex(0), "Que no te huelan", iconPolice, "",
+            $"Desde esta noche la policía también patrulla <color={AmberHex}>en coche</color>, con el tráfico y las luces azules.\n" +
+            $"Si pasas cerca con un pedido, <color={AmberHex}>lo detectan</color>: pierdes el encargo y te sube la <color={AmberHex}>sospecha</color>. Lo ven todo a su alrededor, también por el retrovisor.",
+            picturePatrolClose, "", TutorialShape.Badge);
+
+        // La primera vez que vas a pie con un encargo lejos del restaurante y del cliente
+        SerializedProperty onFoot = Sequence(sequences.GetArrayElementAtIndex(4), TutorialTopic.OnFoot, 0.3f, 1);
+        SetPage(onFoot.GetArrayElementAtIndex(0), "A pie llamas la atención", null, "!",
+            "Un repartidor sin patinete, con una bolsa y a estas horas, da que pensar.\n" +
+            $"Andando con un encargo lejos del restaurante o del cliente, cada <color={AmberHex}>{{apie_segundos}} s</color> te sube la <color={AmberHex}>sospecha</color> +{{apie_sospecha}}. Bájate solo para entregar.",
+            null, "Phone/Sospecha", TutorialShape.Alert);
 
         so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private static void Height(RectTransform rect, float height)
+    {
+        var element = rect.gameObject.AddComponent<LayoutElement>();
+        element.minHeight = height;
+        element.preferredHeight = height;
     }
 
     private static SerializedProperty Sequence(SerializedProperty sequence, TutorialTopic topic, float delay, int pageCount)
@@ -304,8 +411,12 @@ public static class ContextScreensBuilder
         return pages;
     }
 
-    private static void SetPage(SerializedProperty page, string title, Sprite icon, string symbol, string body)
+    private static void SetPage(SerializedProperty page, string title, Sprite icon, string symbol, string body,
+                                Sprite picture, string focus, TutorialShape shape)
     {
+        page.FindPropertyRelative("shape").enumValueIndex = (int)shape;
+        page.FindPropertyRelative("picture").objectReferenceValue = picture;
+        page.FindPropertyRelative("focus").stringValue = focus;
         page.FindPropertyRelative("title").stringValue = title;
         page.FindPropertyRelative("body").stringValue = body;
         page.FindPropertyRelative("icon").objectReferenceValue = icon;

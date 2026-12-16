@@ -12,6 +12,8 @@ public class OnFootSuspicion : MonoBehaviour
     [Tooltip("El interior del restaurante, en coordenadas del mundo. También cuenta como zona segura")]
     [SerializeField] Bounds restaurantInterior = new Bounds(new Vector3(-48f, 2.4f, 43.5f), new Vector3(11.4f, 5f, 9.4f));
 
+    public static event System.Action<float, int> StartedCounting;
+
     DeliveryPoint[] deliveryPoints;
     DeliveryRequest warnedOrder;
     float timeOnFoot;
@@ -38,6 +40,7 @@ public class OnFootSuspicion : MonoBehaviour
         {
             warnedOrder = gm.ActiveOrder;
             Notifications.Show("Andar con el encargo llama la atención: vuelve al patinete", NoticeKind.Warning);
+            StartedCounting?.Invoke(config.onFootInterval, config.onFootSuspicion);
         }
 
         timeOnFoot += Time.deltaTime;

@@ -19,6 +19,8 @@ public class Notifications : MonoBehaviour
     [Tooltip("Distancia vertical entre avisos apilados")]
     [SerializeField] private float spacing = 70f;
     [SerializeField] private int maxVisible = 4;
+    [Tooltip("Separación mínima con la caja del texto de arriba (TextBackdrop) cuando ocupa dos líneas")]
+    [SerializeField] private float topBoxGap = 12f;
 
     [Header("Colores del texto")]
     [SerializeField] private Color infoColor = Color.white;
@@ -82,13 +84,14 @@ public class Notifications : MonoBehaviour
     private void Update()
     {
         float dt = Time.deltaTime;
+        Vector2 start = template.anchoredPosition + Vector2.down * GapBelowTopBox();
         for (int i = toasts.Count - 1; i >= 0; i--)
         {
             Toast t = toasts[i];
             t.age += dt;
             if (t.age >= duration + fadeTime) { Remove(i); continue; }
 
-            Vector2 target = template.anchoredPosition + Vector2.down * spacing * i;
+            Vector2 target = start + Vector2.down * spacing * i;
             t.rect.anchoredPosition = Vector2.Lerp(t.rect.anchoredPosition, target, 1f - Mathf.Exp(-14f * dt));
 
             if (t.group != null)
@@ -96,6 +99,17 @@ public class Notifications : MonoBehaviour
                               : t.age > duration ? 1f - (t.age - duration) / fadeTime
                               : 1f;
         }
+    }
+
+    private float GapBelowTopBox()
+    {
+        if (float.IsInfinity(TextBackdrop.ScreenBottom)) return 0f;
+        var corners = new Vector3[4];
+        template.GetWorldCorners(corners);
+        Canvas canvas = template.GetComponentInParent<Canvas>(true);
+        float scale = canvas != null ? canvas.rootCanvas.scaleFactor : 1f;
+        float overlap = corners[1].y - (TextBackdrop.ScreenBottom - topBoxGap * scale);
+        return Mathf.Max(0f, overlap / scale);
     }
 
     private void Remove(int index)
