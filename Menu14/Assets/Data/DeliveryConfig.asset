@@ -16,7 +16,7 @@ MonoBehaviour:
   baseReward: 70
   rewardPerMeter: 0.5
   rewardRounding: 5
-  baseTime: 20
+  baseTime: 15
   secondsPerMeter: 0.25
   timeRounding: 5
   onFootInterval: 10
