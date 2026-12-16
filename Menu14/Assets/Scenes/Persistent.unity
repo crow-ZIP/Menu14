@@ -4143,6 +4143,7 @@ MonoBehaviour:
   shopConfig: {fileID: 11400000, guid: aacecb9650aa449e8effeb4cf21c91c0, type: 2}
   totalMoneyGoal: 1500
   maxSuspicion: 100
+  introCinematic: {fileID: 370340622433665351, guid: 41adc82196e893941914ee0456f51022, type: 3}
 --- !u!4 &1127816647
 Transform:
   m_ObjectHideFlags: 0
