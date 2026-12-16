@@ -34,8 +34,13 @@ public class PhoneControlsHint : ControlsHint
         string openKey = InputHint.KeyName(InputSystem.actions.FindAction("Player/Phone"), "Tab");
         string switchKey = InputHint.KeyName(InputSystem.actions.FindAction("Player/Next"), "Q");
 
-        BuildRows(labelGap,
-            new Row(openText, openKey),
-            new Row(switchText, switchKey));
+        if (InputHint.UsingGamepad)
+            BuildRows(labelGap,
+                new Row(openText, openKey),
+                new Row(switchText, InputHint.KeyName(InputSystem.actions.FindAction("Player/Previous"), "Q"), switchKey));
+        else
+            BuildRows(labelGap,
+                new Row(openText, openKey),
+                new Row(switchText, switchKey));
     }
 }

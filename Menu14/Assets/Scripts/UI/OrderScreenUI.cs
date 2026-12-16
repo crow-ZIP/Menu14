@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 /// <summary>
 /// Interfaz del ordenador del restaurante. Muestra las ofertas de encargo de ahora, una por fila,
@@ -22,6 +24,9 @@ public class OrderScreenUI : MonoBehaviour
     [SerializeField] private UnityEngine.UI.Button closeButton;
     [Tooltip("Botón para terminar la noche. Solo se puede pulsar si ya están pagados los intereses o has llegado al máximo de encargos")]
     [SerializeField] private UnityEngine.UI.Button endNightButton;
+
+    [Tooltip("Opcional: el pie con las teclas para cerrar y aceptar")]
+    [SerializeField] private TMP_Text footer;
 
     [Header("Cabecera")]
     [SerializeField] private TMP_Text nightChip;
@@ -97,6 +102,31 @@ public class OrderScreenUI : MonoBehaviour
             rows[i].acceptButton.gameObject.SetActive(true);
             rows[i].acceptButton.interactable = gm.CanAcceptOrder;
         }
+
+        if (footer != null)
+            footer.text = InputHint.UsingGamepad
+                ? $"<size=140%>{InputHint.Glyph("circulo")}</size> Cerrar    <size=140%>{InputHint.Glyph("cruz")}</size> Aceptar"
+                : "E / Esc · Cerrar";
+        SelectForGamepad();
+    }
+
+    private void SelectForGamepad()
+    {
+        EventSystem events = EventSystem.current;
+        if (events == null || !InputHint.UsingGamepad) return;
+
+        GameObject selected = events.currentSelectedGameObject;
+        if (selected != null && selected.activeInHierarchy && selected.transform.IsChildOf(transform)
+            && selected.TryGetComponent(out Selectable current) && current.IsInteractable()) return;
+
+        foreach (OrderRowUI row in rows)
+        {
+            if (!row.gameObject.activeSelf || !row.acceptButton.IsInteractable()) continue;
+            events.SetSelectedGameObject(row.acceptButton.gameObject);
+            return;
+        }
+        if (endNightButton != null && endNightButton.IsInteractable()) events.SetSelectedGameObject(endNightButton.gameObject);
+        else if (closeButton != null) events.SetSelectedGameObject(closeButton.gameObject);
     }
 
     private void Fill(OrderRowUI row, DeliveryRequest order)

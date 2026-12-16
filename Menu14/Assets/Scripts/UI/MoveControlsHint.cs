@@ -31,10 +31,17 @@ public class MoveControlsHint : ControlsHint
         var rect = (RectTransform)transform;
         rect.sizeDelta = new Vector2(3f * keySize + 2f * spacing, keysHeight + labelGap + labelHeight);
 
-        MakeKey("W", new Vector2(step, 0f), keySize);
-        MakeKey("A", new Vector2(0f, -step), keySize);
-        MakeKey("S", new Vector2(step, -step), keySize);
-        MakeKey("D", new Vector2(2f * step, -step), keySize);
+        if (InputHint.UsingGamepad)
+        {
+            MakeKey(InputHint.Glyph("stick_izq"), new Vector2((rect.sizeDelta.x - keySize) * 0.5f, -(keysHeight - keySize) * 0.5f), keySize);
+        }
+        else
+        {
+            MakeKey("W", new Vector2(step, 0f), keySize);
+            MakeKey("A", new Vector2(0f, -step), keySize);
+            MakeKey("S", new Vector2(step, -step), keySize);
+            MakeKey("D", new Vector2(2f * step, -step), keySize);
+        }
 
         if (string.IsNullOrEmpty(labelText)) return;
         TMP_Text label = MakeLabel(labelText, TextAlignmentOptions.Top);

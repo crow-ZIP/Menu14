@@ -50,7 +50,8 @@ public class PauseMenu : MonoBehaviour
 
     private void Update()
     {
-        if (!PausePressed()) return;
+        bool back = IsPaused && Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame;
+        if (!PausePressed() && !back) return;
 
         if (IsPaused)
         {
@@ -74,7 +75,8 @@ public class PauseMenu : MonoBehaviour
         if (SceneManager.GetActiveScene().name != GameManager.CityScene) return false;
 
         // El tutorial ya tiene el juego en pausa
-        if (TutorialUI.IsOpen) return false;
+        if (TutorialUI.IsOpen || TutorialUI.LastClosedFrame == Time.frameCount) return false;
+        if (PhoneUI.LastCancelFrame == Time.frameCount) return false;
 
         // Con la pantalla del PC abierta, Esc la cierra a ella (y no abre la pausa en el mismo fotograma)
         if (OrderTerminal.AnyOpen || OrderTerminal.LastClosedFrame == Time.frameCount) return false;

@@ -19,11 +19,14 @@ public class PhoneUI : MonoBehaviour
     [SerializeField] private GameObject closedHint;
 
     public bool IsOpen { get; private set; }
+    // Fotograma en el que se cerró con Cancelar (círculo / Esc): ese fotograma no se abre la pausa
+    public static int LastCancelFrame { get; private set; } = -1;
 
     private RectTransform rect;
     private Vector2 shownPosition;
     private Vector2 hiddenPosition;
     private InputAction phoneAction;
+    private InputAction cancelAction;
     private float openAmount;   // 0 = guardado, 1 = sacado
 
     private void Awake()
@@ -36,6 +39,7 @@ public class PhoneUI : MonoBehaviour
     private void Start()
     {
         phoneAction = InputSystem.actions.FindAction("Player/Phone");
+        cancelAction = InputSystem.actions.FindAction("UI/Cancel");
         if (phoneAction == null) Debug.LogWarning("PhoneUI: falta la acción Player/Phone en InputSystem_Actions");
 
         SetOpen(startOpen, instant: true);
@@ -43,13 +47,25 @@ public class PhoneUI : MonoBehaviour
 
     private void Update()
     {
-        if (phoneAction != null && phoneAction.WasPressedThisFrame()) Toggle();
+        if (Blocked)
+        {
+            if (IsOpen) SetOpen(false);
+        }
+        else if (phoneAction != null && phoneAction.WasPressedThisFrame()) Toggle();
+        else if (IsOpen && cancelAction != null && cancelAction.WasPressedThisFrame() && Time.timeScale > 0f)
+        {
+            SetOpen(false);
+            LastCancelFrame = Time.frameCount;
+        }
 
         // Avanza poco a poco hacia abierto o cerrado, con un suavizado al principio y al final
         float speed = slideTime > 0f ? 1f / slideTime : 1000f;
         openAmount = Mathf.MoveTowards(openAmount, IsOpen ? 1f : 0f, speed * Time.deltaTime);
         rect.anchoredPosition = Vector2.Lerp(hiddenPosition, shownPosition, Mathf.SmoothStep(0f, 1f, openAmount));
     }
+
+    // Con la pantalla del PC delante el móvil no se puede sacar (en la pausa y los tutoriales ya no hay controles de jugador)
+    public static bool Blocked => OrderTerminal.AnyOpen;
 
     public void Toggle() => SetOpen(!IsOpen);
 

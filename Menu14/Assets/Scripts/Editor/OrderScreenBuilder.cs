@@ -158,6 +158,7 @@ public static class OrderScreenBuilder
         so.FindProperty("deliveredChip").objectReferenceValue = delivered;
         so.FindProperty("interestChip").objectReferenceValue = interest;
         so.FindProperty("defaultIcon").objectReferenceValue = defaultIcon;
+        so.FindProperty("footer").objectReferenceValue = footer;
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 

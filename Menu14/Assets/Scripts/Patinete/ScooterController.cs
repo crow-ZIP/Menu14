@@ -59,6 +59,8 @@ public class ScooterController : MonoBehaviour
     Rigidbody rb;
     CapsuleCollider body;
     InputAction moveAction;
+    InputAction accelerateAction;
+    InputAction brakeAction;
     float currentSpeed;
     float leanAmount;
     float throttleInput, brakeInput, leanInput;
@@ -81,6 +83,8 @@ public class ScooterController : MonoBehaviour
     void Start()
     {
         moveAction = InputSystem.actions.FindAction("Player/Move");
+        accelerateAction = InputSystem.actions.FindAction("Player/Accelerate");
+        brakeAction = InputSystem.actions.FindAction("Player/Brake");
     }
 
     public void SetRidden(bool ridden)
@@ -136,8 +140,16 @@ public class ScooterController : MonoBehaviour
         }
 
         Vector2 move = moveAction.ReadValue<Vector2>();
-        throttleInput = Mathf.Clamp01(move.y);
-        brakeInput = Mathf.Clamp01(-move.y);
+        if (accelerateAction != null && brakeAction != null)
+        {
+            throttleInput = Mathf.Clamp01(accelerateAction.ReadValue<float>());
+            brakeInput = Mathf.Clamp01(brakeAction.ReadValue<float>());
+        }
+        else
+        {
+            throttleInput = Mathf.Clamp01(move.y);
+            brakeInput = Mathf.Clamp01(-move.y);
+        }
         leanInput = Mathf.Clamp(move.x, -1f, 1f);
     }
 
