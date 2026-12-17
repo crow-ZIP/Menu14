@@ -99,8 +99,8 @@ public class CinematicSequence : MonoBehaviour
 
         ui.ShowBars(true);
         ui.FadeTo(0f, fadeInTime);
-        ui.SetContinueKey(InputHint.KeyName(continueActions[0], "E"));
-        ui.SetSkipText($"Mantén {InputHint.KeyName(skipAction, "Esc")} para saltar");
+        RefreshHints();
+        InputHint.DeviceChanged += RefreshHints;
 
         for (int i = 0; i < steps.Length && !skipped; i++)
             yield return RunStep(steps[i]);
@@ -250,6 +250,15 @@ public class CinematicSequence : MonoBehaviour
         if (skipHeld >= skipHoldTime) skipped = true;
     }
 
+    private void RefreshHints()
+    {
+        bool gamepad = InputHint.UsingGamepad;
+        ui.SetContinueKey(gamepad ? InputHint.Glyph("cruz") : "Enter");
+        ui.SetSkipText($"Mantén {(gamepad ? InputHint.Glyph("circulo") : "Esc")} para saltar");
+    }
+
+    private void OnDisable() => InputHint.DeviceChanged -= RefreshHints;
+
     private static string Fill(string text)
     {
         GameManager gm = GameManager.Instance;
@@ -332,6 +341,7 @@ public class CinematicSequence : MonoBehaviour
 
     private void EndTakeover()
     {
+        InputHint.DeviceChanged -= RefreshHints;
         foreach (Behaviour b in disabledBehaviours)
             if (b != null) b.enabled = true;
         disabledBehaviours.Clear();
