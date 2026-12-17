@@ -37,7 +37,9 @@ public static class InputHint
     static void OnActionChange(object target, InputActionChange change)
     {
         if (change != InputActionChange.ActionPerformed || target is not InputAction action) return;
-        InputDevice device = action.activeControl?.device;
+        InputControl control = action.activeControl;
+        if (control == null || control.EvaluateMagnitude() < 0.5f) return;
+        InputDevice device = control.device;
         bool? gamepad = device is Gamepad ? true : device is Keyboard || device is Mouse ? false : (bool?)null;
         if (gamepad == null || gamepad == usingGamepad) return;
         usingGamepad = gamepad;
