@@ -28,6 +28,14 @@ public class ScooterController : MonoBehaviour
     [Header("Cámara")]
     [Tooltip("Parte de la inclinación que nota la cámara: 1 = toda, 0 = nada (horizonte siempre recto)")]
     [Range(0f, 1f)] public float cameraRollFactor = 0.5f;
+    [Tooltip("Segundos que tarda la cámara en seguir el balanceo lateral y los botes al inclinarse. 0 = rígida")]
+    public float cameraSwaySmoothing = 0.12f;
+    [Tooltip("Segundos que tarda la cámara en seguir la inclinación. 0 = rígida")]
+    public float cameraTiltSmoothing = 0.1f;
+    [Tooltip("Segundos que tarda la cámara en seguir los giros. 0 = rígida")]
+    public float cameraYawSmoothing = 0.06f;
+    [Tooltip("Segundos que tarda la cámara en seguir los cambios de altura (bordillos y baches). 0 = rígida")]
+    public float cameraHeightSmoothing = 0.1f;
 
     [Header("Bordillos")]
     [Tooltip("Altura máxima (m) de un escalón que el patinete sube solo. Lo que sea más alto es una pared")]
@@ -63,6 +71,7 @@ public class ScooterController : MonoBehaviour
     InputAction brakeAction;
     float currentSpeed;
     float leanAmount;
+    float previousLeanAmount;
     float throttleInput, brakeInput, leanInput;
 
     Vector3 leanPivotRestPosition;
@@ -71,6 +80,14 @@ public class ScooterController : MonoBehaviour
     float fallProgress;
     float stepHoldTime;
 
+    Vector3 cameraRestPosition;
+    float cameraRoll;
+    bool cameraFollowing;
+    Vector3 cameraOffset, cameraOffsetVelocity;
+    Quaternion cameraTilt;
+    float cameraYaw, cameraYawVelocity;
+    float cameraHeight, cameraHeightVelocity;
+
     void Awake()
     {
         rb = GetComponent<Rigidbody>();
@@ -78,6 +95,7 @@ public class ScooterController : MonoBehaviour
         rb.interpolation = RigidbodyInterpolation.Interpolate;
         rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
         if (leanPivot != null) leanPivotRestPosition = leanPivot.localPosition;
+        if (cameraPivot != null) cameraRestPosition = cameraPivot.localPosition;
     }
 
     void Start()
@@ -99,7 +117,7 @@ public class ScooterController : MonoBehaviour
         IsFallen = true;
         fallProgress = 0f;
         currentSpeed = 0f;
-        leanAmount = 0f;
+        leanAmount = previousLeanAmount = 0f;
         rb.linearVelocity = new Vector3(0f, rb.linearVelocity.y, 0f);
         fallLift = ComputeFallLift();
     }
@@ -122,13 +140,57 @@ public class ScooterController : MonoBehaviour
         else
         {
             // Inclinación visual: solo rota el hijo, la física no se inclina
-            roll = -leanAmount * maxLeanAngle;
+            float step = Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime);
+            roll = -Mathf.Lerp(previousLeanAmount, leanAmount, step) * maxLeanAngle;
             leanPivot.localPosition = leanPivotRestPosition;
         }
         leanPivot.localRotation = Quaternion.Euler(0f, 0f, roll);
 
-        if (cameraPivot != null)
-            cameraPivot.localRotation = Quaternion.Euler(0f, 0f, -roll * (1f - cameraRollFactor));
+        cameraRoll = -roll * (1f - cameraRollFactor);
+    }
+
+    void LateUpdate()
+    {
+        if (cameraPivot == null) return;
+        if (!IsRidden || !cameraPivot.gameObject.activeInHierarchy)
+        {
+            cameraFollowing = false;
+            return;
+        }
+
+        Transform parent = cameraPivot.parent;
+        Vector3 targetPosition = parent.TransformPoint(cameraRestPosition);
+        Quaternion targetRotation = parent.rotation * Quaternion.Euler(0f, 0f, cameraRoll);
+
+        Vector3 bodyPosition = transform.position;
+        float bodyYaw = transform.eulerAngles.y;
+        Quaternion heading = Quaternion.Euler(0f, bodyYaw, 0f);
+        Quaternion toHeading = Quaternion.Inverse(heading);
+        Vector3 offset = toHeading * (targetPosition - bodyPosition);
+        Quaternion tilt = toHeading * targetRotation;
+
+        bool jumped = Mathf.Abs(Mathf.DeltaAngle(cameraYaw, bodyYaw)) > 60f || Mathf.Abs(cameraHeight - bodyPosition.y) > 1f;
+        if (!cameraFollowing || jumped)
+        {
+            cameraFollowing = true;
+            cameraOffset = offset;
+            cameraTilt = tilt;
+            cameraYaw = bodyYaw;
+            cameraHeight = bodyPosition.y;
+            cameraOffsetVelocity = Vector3.zero;
+            cameraYawVelocity = cameraHeightVelocity = 0f;
+        }
+        else
+        {
+            float dt = Time.deltaTime;
+            cameraOffset = Vector3.SmoothDamp(cameraOffset, offset, ref cameraOffsetVelocity, cameraSwaySmoothing, Mathf.Infinity, dt);
+            cameraTilt = Quaternion.Slerp(cameraTilt, tilt, 1f - Mathf.Exp(-dt / Mathf.Max(cameraTiltSmoothing, 0.0001f)));
+            cameraYaw = Mathf.SmoothDampAngle(cameraYaw, bodyYaw, ref cameraYawVelocity, cameraYawSmoothing, Mathf.Infinity, dt);
+            cameraHeight = Mathf.SmoothDamp(cameraHeight, bodyPosition.y, ref cameraHeightVelocity, cameraHeightSmoothing, Mathf.Infinity, dt);
+        }
+
+        Vector3 anchor = new Vector3(bodyPosition.x, cameraHeight, bodyPosition.z);
+        cameraPivot.SetPositionAndRotation(anchor + heading * cameraOffset, Quaternion.Euler(0f, cameraYaw, 0f) * cameraTilt);
     }
 
     void ReadInput()
@@ -156,6 +218,7 @@ public class ScooterController : MonoBehaviour
     void FixedUpdate()
     {
         float dt = Time.fixedDeltaTime;
+        previousLeanAmount = leanAmount;
 
         // Si algo nos frena, currentSpeed baja con la velocidad real (la subida de una rampa no cuenta como frenazo)
         Vector3 vel = rb.linearVelocity;
