@@ -1,6 +1,7 @@
 using System.Collections;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
@@ -44,6 +45,8 @@ public class ShopUI : MonoBehaviour
     [SerializeField] private Color usedStampColor = new Color(0.7f, 0.22f, 0.19f);
 
     private GameManager gm;
+    private GameObject lastSelected;
+    private Color hintColor;
 
     private IEnumerator Start()
     {
@@ -67,6 +70,7 @@ public class ShopUI : MonoBehaviour
             card.button.onClick.AddListener(() => Toggle(card.item));
         }
 
+        if (hint != null) hintColor = hint.color;
         gm.OnMoneyChanged += Refresh;
         Refresh();
     }
@@ -94,7 +98,8 @@ public class ShopUI : MonoBehaviour
             bool available = owned || gm.CanBuyItem(card.item);
             float alpha = available ? 1f : disabledAlpha;
 
-            card.button.interactable = available;
+            // Siempre interactuable: un botón desactivado no recibe el foco del mando. BuyItem ya comprueba si se puede comprar
+            card.button.interactable = true;
             card.background.color = owned ? ownedColor : normalColor;
             card.icon.color = new Color(1f, 1f, 1f, alpha);
             card.title.alpha = alpha;
@@ -120,12 +125,49 @@ public class ShopUI : MonoBehaviour
             }
         }
 
-        if (hint != null)
-            hint.text = gm.OwnedItem == NightItem.None ? "Una por noche. Se paga de la deuda pagada" : "Púlsala otra vez para devolverla";
+        RefreshHint();
+    }
+
+    // El aviso explica la tarjeta que tiene el foco (mando, teclado o ratón): por qué no se puede comprar o cómo devolverla
+    private void RefreshHint()
+    {
+        if (hint == null) return;
+
+        hint.color = hintColor;
+        hint.text = gm.OwnedItem == NightItem.None ? "Una por noche. Se paga de la deuda pagada" : "Púlsala otra vez para devolverla";
+
+        Card card = FocusedCard();
+        ShopConfig.Entry entry = card != null ? gm.Shop.Get(card.item) : null;
+        if (entry == null || gm.HasItem(card.item)) return;
+
+        if (gm.CanBuyItem(card.item))
+        {
+            if (gm.OwnedItem != NightItem.None) hint.text = "Púlsala para cambiarla por la que llevas";
+            return;
+        }
+
+        hint.color = tooExpensiveColor;
+        hint.text = gm.UsedLastNight(card.item)
+            ? "No se puede repetir dos noches seguidas"
+            : $"Te faltan {entry.price - gm.TotalMoney - gm.ItemCost} € de deuda pagada";
+    }
+
+    private Card FocusedCard()
+    {
+        foreach (Card card in cards)
+            if (lastSelected != null && card.button.gameObject == lastSelected) return card;
+        return null;
     }
 
     private void Update()
     {
+        GameObject selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+        if (gm != null && selected != lastSelected)
+        {
+            lastSelected = selected;
+            RefreshHint();
+        }
+
         if (awning != null)
             awning.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.unscaledTime * 1.6f) * awningSway);
     }

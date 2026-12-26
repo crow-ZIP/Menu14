@@ -16,9 +16,11 @@ public class OnFootSuspicion : MonoBehaviour
 
     DeliveryPoint[] deliveryPoints;
     DeliveryRequest warnedOrder;
-    float timeOnFoot;
+    float timeOnFoot;   // negativo durante el margen, antes del aviso
 
-    void OnEnable() => timeOnFoot = 0f;
+    void OnEnable() => ResetTimer();
+
+    void ResetTimer() => timeOnFoot = config != null ? -config.onFootWarningDelay : 0f;
 
     void Start()
     {
@@ -32,9 +34,12 @@ public class OnFootSuspicion : MonoBehaviour
 
         if (!gm.HasActiveOrder || InSafeZone(transform.position, gm.ActiveOrder))
         {
-            timeOnFoot = 0f;
+            ResetTimer();
             return;
         }
+
+        timeOnFoot += Time.deltaTime;
+        if (timeOnFoot < 0f) return;   // aún en el margen: ni aviso ni penalización
 
         if (warnedOrder != gm.ActiveOrder)
         {
@@ -43,7 +48,6 @@ public class OnFootSuspicion : MonoBehaviour
             StartedCounting?.Invoke(config.onFootInterval, config.onFootSuspicion);
         }
 
-        timeOnFoot += Time.deltaTime;
         if (timeOnFoot < config.onFootInterval) return;
 
         timeOnFoot -= config.onFootInterval;

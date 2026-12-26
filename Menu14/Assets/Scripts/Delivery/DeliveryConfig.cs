@@ -24,7 +24,9 @@ public class DeliveryConfig : ScriptableObject
     [Min(1)] public int timeRounding = 5;
 
     [Header("A pie con el encargo")]
-    [Tooltip("Segundos andando con el encargo fuera de las zonas seguras para que suba la sospecha")]
+    [Tooltip("Segundos de margen andando con el encargo antes de que salga el aviso. Hasta entonces no cuenta nada")]
+    [Min(0f)] public float onFootWarningDelay = 3f;
+    [Tooltip("Segundos andando con el encargo fuera de las zonas seguras, después del margen, para que suba la sospecha")]
     [Min(1f)] public float onFootInterval = 10f;
     [Tooltip("Sospecha que sube cada vez que se cumple ese tiempo")]
     public int onFootSuspicion = 10;
